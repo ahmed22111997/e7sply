@@ -1,6 +1,5 @@
 import React,{useState,useEffect,useRef,useMemo,useCallback,createContext,useContext} from 'react';
 import {createRoot} from 'react-dom/client';
-import {Chart,registerables} from 'chart.js';
 import {LayoutDashboard,ReceiptText,CalendarDays,PiggyBank,BarChart3,CreditCard,Repeat,Target,ShoppingCart,Settings as Gear,MoreHorizontal,Plus,Pencil,X,Paperclip,Undo2,LogOut,Lock,FileText,Check,Mail,Trash2,UserRound,Download,Share,SquarePlus} from 'lucide-react';
 import '@fontsource/ibm-plex-sans-arabic/400.css';
 import '@fontsource/ibm-plex-sans-arabic/500.css';
@@ -12,7 +11,7 @@ import {sb,syncCloud,deleteAccount} from './cloud.js';
 import {insights} from './insights.js';
 import {DEFCATS,uid,norm,guessCat,parse,parseInvoice} from './parse.js';
 import {iso,today,addDays,shiftMonth,dim,sum,pad2,pStart,pEnd,inP,daysBetween,pDays,curPeriod,addDays2,addMonths2,schedule,pending,recDate} from './core.js';
-Chart.register(...registerables);
+let chartP;const loadChart=()=>chartP||(chartP=import('./charts.js').then(m=>m.default));
 const Ctx=createContext();
 /* in-app notices instead of alert() */
 let notifyFn=m=>console.warn(m);const notify=m=>notifyFn(String(m));
@@ -117,14 +116,15 @@ const ensureCat=s=>s.cats.some(c=>c.n==='Tabby Installments')?s:{...s,cats:[...s
 
 /* ---------- small components ---------- */
 function ChartBox({type,data,options}){const r=useRef(),c=useRef();const {st}=useContext(Ctx);const dark=!!st.dark;
-  useEffect(()=>{c.current&&c.current.destroy();
+  useEffect(()=>{let live=true;loadChart().then(Chart=>{if(!live||!r.current)return;c.current&&c.current.destroy();
     const tx=dark?'#AEB8D0':'#6B7385',grid=dark?'rgba(255,255,255,.07)':'rgba(14,27,61,.06)';
     const axes=type==='doughnut'?{}:{scales:{x:{ticks:{color:tx},grid:{display:false},border:{display:false}},y:{beginAtZero:true,ticks:{color:tx},grid:{color:grid},border:{display:false}}}};
     c.current=new Chart(r.current,{type,data,options:{responsive:true,maintainAspectRatio:false,cutout:type==='doughnut'?'68%':undefined,...axes,
       elements:{arc:{borderWidth:type==='doughnut'?3:0,borderColor:dark?'#141F3A':'#fff'}},
       plugins:{legend:{display:type==='doughnut'||data.datasets.length>1,position:'bottom',labels:{color:tx,usePointStyle:true,boxWidth:8,padding:14,font:{family:"'IBM Plex Sans Arabic',system-ui"}}},
         tooltip:{backgroundColor:'#0E1B3D',padding:10,cornerRadius:10,titleFont:{family:"'IBM Plex Sans Arabic'"},bodyFont:{family:"'IBM Plex Sans Arabic'"}}},...options}});
-    return()=>c.current.destroy()},[JSON.stringify(data),type,dark]);
+    }).catch(e=>console.warn(e));
+    return()=>{live=false;c.current&&c.current.destroy();c.current=null}},[JSON.stringify(data),type,dark]);
   return <div style={{height:240}}><canvas ref={r}/></div>}
 const Bar=({pct})=><div className="bar"><i className={pct>=100?'b':pct>=75?'w':''} style={{width:Math.min(100,pct)+'%'}}/></div>;
 

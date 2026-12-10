@@ -8,12 +8,12 @@ rmSync(OUT + '/assets', { recursive: true, force: true });
 rmSync(OUT + '/icons', { recursive: true, force: true });
 const r = await esbuild.build({
   entryPoints: ['src/app.jsx'], bundle: true, minify: true, format: 'esm', target: ['es2019', 'safari13'],
-  outdir: OUT + '/assets', entryNames: 'app-[hash]', assetNames: '[name]-[hash]', metafile: true,
+  outdir: OUT + '/assets', entryNames: 'app-[hash]', chunkNames: 'chunk-[hash]', assetNames: '[name]-[hash]', metafile: true, splitting: true,
   loader: { '.woff2': 'file', '.woff': 'file' }, jsx: 'automatic', define: { 'process.env.NODE_ENV': '"production"' },
   legalComments: 'none', logLevel: 'warning',
 });
 const outs = Object.keys(r.metafile.outputs);
-const js = outs.find(f => f.endsWith('.js')), css = outs.find(f => f.endsWith('.css'));
+const js = outs.find(f => r.metafile.outputs[f].entryPoint), css = outs.find(f => f.endsWith('.css'));
 const rel = f => f.replace(/^\.\.\/files\//, '');
 // preload the Arabic + Latin 400/600 subsets, the ones the first screen needs
 const fonts = outs.filter(f => /ibm-plex-sans-arabic-(arabic|latin)-(400|600)-normal-.*\.woff2$/.test(f));
