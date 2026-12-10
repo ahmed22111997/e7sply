@@ -119,3 +119,10 @@ input[type=checkbox]{width:18px;height:18px;min-height:0;padding:0;accent-color:
 }
 @media print{aside,.noprint,.tabbar,.mtop{display:none!important}.app{display:block}}
 @media(prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
+
+/* monthly notes on the dashboard */
+.notes{margin-bottom:14px}
+.note-row{display:flex;align-items:center;gap:12px;padding:10px 0;border-top:1px solid var(--bd);line-height:1.5}
+.note-row:first-of-type{border-top:0;padding-top:2px}
+.note-row span{flex:1;min-width:0}
+.note-row.warn span{color:var(--warn)}.note-row.ok span{color:var(--ok)}
