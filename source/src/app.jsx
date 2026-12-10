@@ -1,13 +1,14 @@
 import React,{useState,useEffect,useRef,useMemo,useCallback,createContext,useContext} from 'react';
 import {createRoot} from 'react-dom/client';
 import {Chart,registerables} from 'chart.js';
-import {LayoutDashboard,ReceiptText,CalendarDays,PiggyBank,BarChart3,CreditCard,Repeat,Target,ShoppingCart,Settings as Gear,MoreHorizontal,Plus,Pencil,X,Paperclip,Undo2,LogOut,Lock,FileText,Check} from 'lucide-react';
+import {LayoutDashboard,ReceiptText,CalendarDays,PiggyBank,BarChart3,CreditCard,Repeat,Target,ShoppingCart,Settings as Gear,MoreHorizontal,Plus,Pencil,X,Paperclip,Undo2,LogOut,Lock,FileText,Check,Mail,Trash2,UserRound} from 'lucide-react';
 import '@fontsource/ibm-plex-sans-arabic/400.css';
 import '@fontsource/ibm-plex-sans-arabic/500.css';
 import '@fontsource/ibm-plex-sans-arabic/600.css';
 import '@fontsource/ibm-plex-sans-arabic/700.css';
 import './styles.css';
 import {dueReminders} from './reminders.js';
+import {sb,syncCloud,deleteAccount} from './cloud.js';
 import {insights} from './insights.js';
 import {DEFCATS,uid,norm,guessCat,parse,parseInvoice} from './parse.js';
 import {iso,today,addDays,shiftMonth,dim,sum,pad2,pStart,pEnd,inP,daysBetween,pDays,curPeriod,addDays2,addMonths2,schedule,pending,recDate} from './core.js';
@@ -27,29 +28,17 @@ const Empty=({txt,icon='money-bag'})=><div className="empty"><Ico3 n={icon} s={6
 const CATAR={'Groceries':'بقالة','Fish & Seafood':'أسماك ومأكولات بحرية','Vegetables & Fruits':'خضار وفواكه','Restaurants & Takeaway':'مطاعم وطلبات خارجية','Transportation':'مواصلات','Housing':'سكن','Utilities':'فواتير وخدمات','Shopping':'تسوق','Healthcare':'صحة','Entertainment':'ترفيه','Tabby Installments':'أقساط تابي','Other':'أخرى'};
 const PAY=['Cash','Card','Tabby','Bank transfer','Other'];
 const I18N={
-en:{dashboard:'Dashboard',transactions:'Transactions',budget:'Budget',reports:'Reports',settings:'Settings',spent:'Spent this month',monthlyBudget:'Monthly budget',remaining:'Remaining',savings:'Savings',avgDay:'Average per day',topCat:'Top category',count:'Transactions',last6:'Last 6 months',byCat:'By category',daily:'Daily spending',prev:'Previous month',cur:'This month',quick:'Add purchases',hint:'Type naturally: “rice 15, eggs 8, fish 12 AED” or “2 كيلو طماطم 10 درهم”',read:'Read entries',saveAll:'Save all',item:'Item',amount:'Amount',qty:'Qty',category:'Category',date:'Date',note:'Note',payment:'Payment',income:'Income',expense:'Expense',search:'Search name, note or category',all:'All',edit:'Edit',del:'Delete',confirmDel:'Delete this transaction?',cancel:'Cancel',save:'Save',empty:'Nothing here yet.',safeDay:'Safe to spend per day',missing:'Amount missing – enter it or remove the row',today:'Today',week:'Last 7 days',month:'This month',from:'From',to:'To',min:'Min',max:'Max',setBudget:'Set monthly budget',catBudgets:'Category budgets',used:'used',w75:'reached 75% of budget',w90:'reached 90% of budget',w100:'went over budget',csv:'Export CSV',pdf:'Print / save PDF',highDay:'Highest spending day',topItems:'Most purchased items',vsBudget:'Budget vs actual',history:'Monthly history',autoReport:'Generate monthly report automatically',language:'Language',dark:'Dark mode',addCat:'Add category',exportAll:'Export backup (JSON)',importAll:'Import backup',syncNow:'Sync now',synced:'Synced',syncing:'Syncing…',pending:'pending',offline:'Offline – saved on this device',local:'Local only (not in Apps Script)',error:'Sync failed – will retry',nothingRead:'Nothing recognised. Try “item amount”.',recurring:'Repeat monthly',tx:'transactions',tabbyMonth:'Paid via Tabby this month',tabby:'Tabby',recur:'Recurring',plan:'Purchase name',total:'Total amount',nInst:'No. of installments',firstDue:'First due date',twoWeeks:'Every 2 weeks',weekly:'Every week',monthly:'Every month',addPlan:'Add installment plan',nextDue:'Next Tabby installment',owed:'Remaining to Tabby',markPaid:'Mark paid',paidOk:'Paid',overdue:'Overdue',undo:'Undo',deletedMsg:'Transaction deleted',dayOfMonth:'Day of month',add:'Add',active:'Active',ruleHint:'Added automatically every month on that day. Deleting a generated entry will not bring it back.',noPlans:'No installment plans yet.',noRules:'No recurring items yet.',delPlan:'Delete this plan?',addRule:'Add recurring item',every:'every month on day',goals:'Goals',goalName:'Goal (e.g. Trip)',target:'Target amount',saved:'Saved',addMoney:'Add',withdraw:'Withdraw',noGoals:'No goals yet.',delGoal:'Delete this goal?',receipt:'Receipt',attach:'Attach photo',bulkCat:'Set category…',bulkPay:'Set payment…',selected:'selected',dueToday:'due today',dueIn:'due in',days:'days',tabbyDue:'Tabby installment',remainingOf:'to go',calendar:'Calendar',shopping:'Shopping',quickBtns:'Quick buttons',done:'Done',bought:'Bought',price:'Price',addItems:'Add items, e.g. milk 12, eggs, bread',clearDone:'Clear bought',estimated:'Estimated total',noItems:'Your list is empty.',subsMonthly:'Recurring per month',subsYearly:'Recurring per year',nextRenewal:'next',exportExcel:'Export Excel',startDay:'Month starts on day (e.g. salary day)',weeklyEmail:'Send weekly email report (Fridays 6pm)',sendTest:'Send test email now',emailSent:'Email sent',runOut:'At this pace the budget runs out around',willSave:'At this pace you will save about',projected:'projected spending',overBudget:'You have already passed the budget',addQuick:'New quick button',readInvoice:'Read invoice (PDF or photo)',reading:'Reading…',seeText:'Show the text that was read',invoiceFail:'Could not read the file',more:'More',newTx:'New transaction',login:'Sign in to sync',loginHint:'Enter your SpendWise password to sync with your sheet. Your data stays on this device either way.',password:'Password',signIn:'Sign in',offlineOnly:'Use offline for now',wrongPw:'Wrong password, try again.',notes:'This month at a glance',locked:'Too many wrong tries. Try again in {m} min.',aiReading:'Reading with AI…',notify:'Reminders: Tabby installments (a day before) and budget at 90%',notifyHint:'On iPhone, add the app to the Home Screen first. When the app is closed, only Android Chrome checks in the background; otherwise reminders appear when you open the app.',notifyDenied:'Notifications are blocked for this site in the browser settings.',notifyOn:'Reminders are on',signOut:'Change password / sign out',needLogin:'Sign in needed',imgErr:'Could not read the image',badFile:'Invalid backup file',popups:'Please allow pop-ups to export the PDF',excelFail:'Excel export failed (needs internet the first time)',showMore:'Show more',saved2:'Saved',imported:'Backup imported'},
-ar:{dashboard:'لوحة التحكم',transactions:'المعاملات',budget:'الميزانية',reports:'التقارير',settings:'الإعدادات',spent:'المصروف هذا الشهر',monthlyBudget:'الميزانية الشهرية',remaining:'المتبقي',savings:'المدخرات',avgDay:'المتوسط اليومي',topCat:'أعلى فئة',count:'عدد المعاملات',last6:'آخر 6 أشهر',byCat:'حسب الفئة',daily:'الإنفاق اليومي',prev:'الشهر السابق',cur:'هذا الشهر',quick:'إضافة مشتريات',hint:'اكتب بشكل طبيعي: «رز 15، بيض 8، سمك 12 درهم»',read:'قراءة المدخلات',saveAll:'حفظ الكل',item:'الصنف',amount:'المبلغ',qty:'الكمية',category:'الفئة',date:'التاريخ',note:'ملاحظة',payment:'طريقة الدفع',income:'دخل',expense:'مصروف',search:'ابحث بالاسم أو الملاحظة أو الفئة',all:'الكل',edit:'تعديل',del:'حذف',confirmDel:'حذف هذه المعاملة؟',cancel:'إلغاء',save:'حفظ',empty:'لا يوجد شيء بعد.',safeDay:'المبلغ الآمن للصرف يوميًا',missing:'المبلغ ناقص – أدخله أو احذف السطر',today:'اليوم',week:'آخر 7 أيام',month:'هذا الشهر',from:'من',to:'إلى',min:'الأدنى',max:'الأعلى',setBudget:'حدد الميزانية الشهرية',catBudgets:'ميزانيات الفئات',used:'مستخدم',w75:'وصلت إلى 75% من الميزانية',w90:'وصلت إلى 90% من الميزانية',w100:'تجاوزت الميزانية',csv:'تصدير CSV',pdf:'طباعة / حفظ PDF',highDay:'أعلى يوم إنفاقًا',topItems:'الأكثر شراءً',vsBudget:'الميزانية مقابل الفعلي',history:'السجل الشهري',autoReport:'إنشاء التقرير الشهري تلقائيًا',language:'اللغة',dark:'الوضع الداكن',addCat:'إضافة فئة',exportAll:'تصدير نسخة احتياطية (JSON)',importAll:'استيراد نسخة احتياطية',syncNow:'مزامنة الآن',synced:'تمت المزامنة',syncing:'جارٍ المزامنة…',pending:'معلّق',offline:'غير متصل – محفوظ على الجهاز',local:'محلي فقط (خارج Apps Script)',error:'فشلت المزامنة – ستُعاد المحاولة',nothingRead:'لم يتم التعرف على شيء. جرّب «صنف مبلغ».',recurring:'تكرار شهري',tx:'معاملة',tabbyMonth:'المدفوع عبر تابي هذا الشهر',tabby:'تابي',recur:'متكرر',plan:'اسم المشتريات',total:'المبلغ الإجمالي',nInst:'عدد الأقساط',firstDue:'تاريخ أول قسط',twoWeeks:'كل أسبوعين',weekly:'كل أسبوع',monthly:'كل شهر',addPlan:'إضافة خطة أقساط',nextDue:'القسط القادم لتابي',owed:'المتبقي لتابي',markPaid:'تم الدفع',paidOk:'مدفوع',overdue:'متأخر',undo:'تراجع',deletedMsg:'تم حذف المعاملة',dayOfMonth:'يوم الشهر',add:'إضافة',active:'مفعّل',ruleHint:'تُضاف تلقائيًا كل شهر في هذا اليوم. حذف معاملة مُولّدة لن يعيدها.',noPlans:'لا توجد خطط أقساط بعد.',noRules:'لا توجد عناصر متكررة بعد.',delPlan:'حذف هذه الخطة؟',addRule:'إضافة عنصر متكرر',every:'كل شهر في اليوم',goals:'الأهداف',goalName:'الهدف (مثلًا: سفر)',target:'المبلغ المستهدف',saved:'المدخر',addMoney:'إضافة',withdraw:'سحب',noGoals:'لا توجد أهداف بعد.',delGoal:'حذف هذا الهدف؟',receipt:'إيصال',attach:'إرفاق صورة',bulkCat:'تغيير الفئة…',bulkPay:'تغيير طريقة الدفع…',selected:'محدد',dueToday:'مستحق اليوم',dueIn:'مستحق بعد',days:'أيام',tabbyDue:'قسط تابي',remainingOf:'متبقي',calendar:'التقويم',shopping:'المشتريات',quickBtns:'أزرار سريعة',done:'تم',bought:'اشتريته',price:'السعر',addItems:'أضف أصنافًا، مثلًا: حليب 12، بيض، خبز',clearDone:'مسح المشتراة',estimated:'الإجمالي التقديري',noItems:'القائمة فارغة.',subsMonthly:'المتكرر شهريًا',subsYearly:'المتكرر سنويًا',nextRenewal:'التالي',exportExcel:'تصدير Excel',startDay:'بداية الشهر في اليوم (مثلًا يوم الراتب)',weeklyEmail:'إرسال تقرير أسبوعي بالإيميل (الجمعة 6 مساءً)',sendTest:'إرسال إيميل تجريبي الآن',emailSent:'تم إرسال الإيميل',runOut:'بهذا المعدل ستنتهي الميزانية تقريبًا في',willSave:'بهذا المعدل ستوفّر حوالي',projected:'الإنفاق المتوقع',overBudget:'لقد تجاوزت الميزانية بالفعل',addQuick:'زر سريع جديد',readInvoice:'قراءة فاتورة (PDF أو صورة)',reading:'جارٍ القراءة…',seeText:'عرض النص الذي تمت قراءته',invoiceFail:'تعذّرت قراءة الملف',more:'المزيد',newTx:'معاملة جديدة',login:'سجّل الدخول للمزامنة',loginHint:'اكتب كلمة مرور SpendWise للمزامنة مع الشيت. بياناتك محفوظة على الجهاز في كل الأحوال.',password:'كلمة المرور',signIn:'دخول',offlineOnly:'استخدام بدون مزامنة حاليًا',wrongPw:'كلمة المرور غلط، جرّب تاني.',notes:'ملاحظات الشهر',locked:'محاولات غلط كتير. جرّب تاني بعد {m} دقيقة.',aiReading:'بقرا الفاتورة بالذكاء الاصطناعي…',notify:'تنبيهات: أقساط تابي (قبلها بيوم) والميزانية عند 90%',notifyHint:'على الآيفون لازم تضيف التطبيق للشاشة الرئيسية الأول. والتطبيق مقفول، أندرويد كروم بس هو اللي بيشيك في الخلفية؛ غير كده التنبيه بيظهر لما تفتح التطبيق.',notifyDenied:'الإشعارات مقفولة للموقع ده من إعدادات المتصفح.',notifyOn:'التنبيهات اشتغلت',signOut:'تغيير كلمة المرور / خروج',needLogin:'مطلوب تسجيل الدخول',imgErr:'تعذّرت قراءة الصورة',badFile:'ملف النسخة الاحتياطية غير صالح',popups:'اسمح بالنوافذ المنبثقة لتصدير PDF',excelFail:'فشل تصدير Excel (يحتاج إنترنت أول مرة)',showMore:'عرض المزيد',saved2:'تم الحفظ',imported:'تم استيراد النسخة الاحتياطية'}};
+en:{dashboard:'Dashboard',transactions:'Transactions',budget:'Budget',reports:'Reports',settings:'Settings',spent:'Spent this month',monthlyBudget:'Monthly budget',remaining:'Remaining',savings:'Savings',avgDay:'Average per day',topCat:'Top category',count:'Transactions',last6:'Last 6 months',byCat:'By category',daily:'Daily spending',prev:'Previous month',cur:'This month',quick:'Add purchases',hint:'Type naturally: “rice 15, eggs 8, fish 12 AED” or “2 كيلو طماطم 10 درهم”',read:'Read entries',saveAll:'Save all',item:'Item',amount:'Amount',qty:'Qty',category:'Category',date:'Date',note:'Note',payment:'Payment',income:'Income',expense:'Expense',search:'Search name, note or category',all:'All',edit:'Edit',del:'Delete',confirmDel:'Delete this transaction?',cancel:'Cancel',save:'Save',empty:'Nothing here yet.',safeDay:'Safe to spend per day',missing:'Amount missing – enter it or remove the row',today:'Today',week:'Last 7 days',month:'This month',from:'From',to:'To',min:'Min',max:'Max',setBudget:'Set monthly budget',catBudgets:'Category budgets',used:'used',w75:'reached 75% of budget',w90:'reached 90% of budget',w100:'went over budget',csv:'Export CSV',pdf:'Print / save PDF',highDay:'Highest spending day',topItems:'Most purchased items',vsBudget:'Budget vs actual',history:'Monthly history',autoReport:'Generate monthly report automatically',language:'Language',dark:'Dark mode',addCat:'Add category',exportAll:'Export backup (JSON)',importAll:'Import backup',syncNow:'Sync now',synced:'Synced',syncing:'Syncing…',pending:'pending',offline:'Offline – saved on this device',error:'Sync failed – will retry',nothingRead:'Nothing recognised. Try “item amount”.',recurring:'Repeat monthly',tx:'transactions',tabbyMonth:'Paid via Tabby this month',tabby:'Tabby',recur:'Recurring',plan:'Purchase name',total:'Total amount',nInst:'No. of installments',firstDue:'First due date',twoWeeks:'Every 2 weeks',weekly:'Every week',monthly:'Every month',addPlan:'Add installment plan',nextDue:'Next Tabby installment',owed:'Remaining to Tabby',markPaid:'Mark paid',paidOk:'Paid',overdue:'Overdue',undo:'Undo',deletedMsg:'Transaction deleted',dayOfMonth:'Day of month',add:'Add',active:'Active',ruleHint:'Added automatically every month on that day. Deleting a generated entry will not bring it back.',noPlans:'No installment plans yet.',noRules:'No recurring items yet.',delPlan:'Delete this plan?',addRule:'Add recurring item',every:'every month on day',goals:'Goals',goalName:'Goal (e.g. Trip)',target:'Target amount',saved:'Saved',addMoney:'Add',withdraw:'Withdraw',noGoals:'No goals yet.',delGoal:'Delete this goal?',receipt:'Receipt',attach:'Attach photo',bulkCat:'Set category…',bulkPay:'Set payment…',selected:'selected',dueToday:'due today',dueIn:'due in',days:'days',tabbyDue:'Tabby installment',remainingOf:'to go',calendar:'Calendar',shopping:'Shopping',quickBtns:'Quick buttons',done:'Done',bought:'Bought',price:'Price',addItems:'Add items, e.g. milk 12, eggs, bread',clearDone:'Clear bought',estimated:'Estimated total',noItems:'Your list is empty.',subsMonthly:'Recurring per month',subsYearly:'Recurring per year',nextRenewal:'next',exportExcel:'Export Excel',startDay:'Month starts on day (e.g. salary day)',weeklyEmail:'Send weekly email report (Fridays 6pm)',sendTest:'Send test email now',emailSent:'Email sent',runOut:'At this pace the budget runs out around',willSave:'At this pace you will save about',projected:'projected spending',overBudget:'You have already passed the budget',addQuick:'New quick button',readInvoice:'Read invoice (PDF or photo)',reading:'Reading…',seeText:'Show the text that was read',invoiceFail:'Could not read the file',more:'More',newTx:'New transaction',login:'Sign in to sync',password:'Password',signIn:'Sign in',wrongPw:'Wrong password, try again.',signUp:'Create account',email:'Email',forgotPw:'Forgot password?',newPw:'Set a new password',newPwLabel:'Password (8+ characters)',noAccount:'New here? Create an account',haveAccount:'I have an account',back:'Back',checkEmail:'Check your email and open the link to confirm your account, then sign in.',resetSent:'If that email has an account, a reset link is on its way.',pwChanged:'Password changed',wrongLogin:'Wrong email or password.',confirmFirst:'Confirm your email first: open the link we sent you.',emailUsed:'This email already has an account. Sign in instead.',pwShort:'Use at least 8 characters.',tooMany:'Too many tries. Wait a few minutes and try again.',account:'Account',signedInAs:'Signed in as',localNote:'Your data is only on this device. Create a free account to keep it safe and use it on your other devices.',delAccount:'Delete account',delAccountMsg:'This deletes your account and all its data from our servers, now and for good. Export a backup first if you want to keep anything.',delForever:'Delete forever',accountDeleted:'Your account was deleted.',signOutMsg:'Your data stays in your account. It will be removed from this device, including receipt photos (those are kept on this device only).',unsynced:'{n} changes have not reached your account yet (no connection). Signing out now loses them.',migrateTitle:'Move your data into this account?',migrateMsg:'This device has {n} transactions that are not in any account. Move them into the account you just signed in to? If not, they are removed from this device.',migrateYes:'Move them',migrateNo:'No, remove them',welcomeTitle:'Know where your money goes',welcomeSub:'A simple, free expense tracker in Arabic and English, made for the UAE. Works offline.',startFree:'Start free',tryLocal:'Try it without an account',f1:'Read receipts',f1d:'Photo or PDF: the amount, date and shop are filled in for you.',f2:'Tabby installments',f2d:'Every installment, with a reminder the day before.',f3:'Budgets that warn you',f3d:'Per category, with an alert at 90%.',f4:'Your data, private',f4d:'Only you can see it. Export or delete it any time.',privacy:'Privacy',terms:'Terms',agree:'By creating an account you accept the',local:'On this device only',notes:'This month at a glance',locked:'Too many wrong tries. Try again in {m} min.',aiReading:'Reading with AI…',notify:'Reminders: Tabby installments (a day before) and budget at 90%',notifyHint:'On iPhone, add the app to the Home Screen first. When the app is closed, only Android Chrome checks in the background; otherwise reminders appear when you open the app.',notifyDenied:'Notifications are blocked for this site in the browser settings.',notifyOn:'Reminders are on',signOut:'Sign out',needLogin:'Sign in needed',imgErr:'Could not read the image',badFile:'Invalid backup file',popups:'Please allow pop-ups to export the PDF',excelFail:'Excel export failed (needs internet the first time)',showMore:'Show more',saved2:'Saved',imported:'Backup imported'},
+ar:{dashboard:'لوحة التحكم',transactions:'المعاملات',budget:'الميزانية',reports:'التقارير',settings:'الإعدادات',spent:'المصروف هذا الشهر',monthlyBudget:'الميزانية الشهرية',remaining:'المتبقي',savings:'المدخرات',avgDay:'المتوسط اليومي',topCat:'أعلى فئة',count:'عدد المعاملات',last6:'آخر 6 أشهر',byCat:'حسب الفئة',daily:'الإنفاق اليومي',prev:'الشهر السابق',cur:'هذا الشهر',quick:'إضافة مشتريات',hint:'اكتب بشكل طبيعي: «رز 15، بيض 8، سمك 12 درهم»',read:'قراءة المدخلات',saveAll:'حفظ الكل',item:'الصنف',amount:'المبلغ',qty:'الكمية',category:'الفئة',date:'التاريخ',note:'ملاحظة',payment:'طريقة الدفع',income:'دخل',expense:'مصروف',search:'ابحث بالاسم أو الملاحظة أو الفئة',all:'الكل',edit:'تعديل',del:'حذف',confirmDel:'حذف هذه المعاملة؟',cancel:'إلغاء',save:'حفظ',empty:'لا يوجد شيء بعد.',safeDay:'المبلغ الآمن للصرف يوميًا',missing:'المبلغ ناقص – أدخله أو احذف السطر',today:'اليوم',week:'آخر 7 أيام',month:'هذا الشهر',from:'من',to:'إلى',min:'الأدنى',max:'الأعلى',setBudget:'حدد الميزانية الشهرية',catBudgets:'ميزانيات الفئات',used:'مستخدم',w75:'وصلت إلى 75% من الميزانية',w90:'وصلت إلى 90% من الميزانية',w100:'تجاوزت الميزانية',csv:'تصدير CSV',pdf:'طباعة / حفظ PDF',highDay:'أعلى يوم إنفاقًا',topItems:'الأكثر شراءً',vsBudget:'الميزانية مقابل الفعلي',history:'السجل الشهري',autoReport:'إنشاء التقرير الشهري تلقائيًا',language:'اللغة',dark:'الوضع الداكن',addCat:'إضافة فئة',exportAll:'تصدير نسخة احتياطية (JSON)',importAll:'استيراد نسخة احتياطية',syncNow:'مزامنة الآن',synced:'تمت المزامنة',syncing:'جارٍ المزامنة…',pending:'معلّق',offline:'غير متصل – محفوظ على الجهاز',error:'فشلت المزامنة – ستُعاد المحاولة',nothingRead:'لم يتم التعرف على شيء. جرّب «صنف مبلغ».',recurring:'تكرار شهري',tx:'معاملة',tabbyMonth:'المدفوع عبر تابي هذا الشهر',tabby:'تابي',recur:'متكرر',plan:'اسم المشتريات',total:'المبلغ الإجمالي',nInst:'عدد الأقساط',firstDue:'تاريخ أول قسط',twoWeeks:'كل أسبوعين',weekly:'كل أسبوع',monthly:'كل شهر',addPlan:'إضافة خطة أقساط',nextDue:'القسط القادم لتابي',owed:'المتبقي لتابي',markPaid:'تم الدفع',paidOk:'مدفوع',overdue:'متأخر',undo:'تراجع',deletedMsg:'تم حذف المعاملة',dayOfMonth:'يوم الشهر',add:'إضافة',active:'مفعّل',ruleHint:'تُضاف تلقائيًا كل شهر في هذا اليوم. حذف معاملة مُولّدة لن يعيدها.',noPlans:'لا توجد خطط أقساط بعد.',noRules:'لا توجد عناصر متكررة بعد.',delPlan:'حذف هذه الخطة؟',addRule:'إضافة عنصر متكرر',every:'كل شهر في اليوم',goals:'الأهداف',goalName:'الهدف (مثلًا: سفر)',target:'المبلغ المستهدف',saved:'المدخر',addMoney:'إضافة',withdraw:'سحب',noGoals:'لا توجد أهداف بعد.',delGoal:'حذف هذا الهدف؟',receipt:'إيصال',attach:'إرفاق صورة',bulkCat:'تغيير الفئة…',bulkPay:'تغيير طريقة الدفع…',selected:'محدد',dueToday:'مستحق اليوم',dueIn:'مستحق بعد',days:'أيام',tabbyDue:'قسط تابي',remainingOf:'متبقي',calendar:'التقويم',shopping:'المشتريات',quickBtns:'أزرار سريعة',done:'تم',bought:'اشتريته',price:'السعر',addItems:'أضف أصنافًا، مثلًا: حليب 12، بيض، خبز',clearDone:'مسح المشتراة',estimated:'الإجمالي التقديري',noItems:'القائمة فارغة.',subsMonthly:'المتكرر شهريًا',subsYearly:'المتكرر سنويًا',nextRenewal:'التالي',exportExcel:'تصدير Excel',startDay:'بداية الشهر في اليوم (مثلًا يوم الراتب)',weeklyEmail:'إرسال تقرير أسبوعي بالإيميل (الجمعة 6 مساءً)',sendTest:'إرسال إيميل تجريبي الآن',emailSent:'تم إرسال الإيميل',runOut:'بهذا المعدل ستنتهي الميزانية تقريبًا في',willSave:'بهذا المعدل ستوفّر حوالي',projected:'الإنفاق المتوقع',overBudget:'لقد تجاوزت الميزانية بالفعل',addQuick:'زر سريع جديد',readInvoice:'قراءة فاتورة (PDF أو صورة)',reading:'جارٍ القراءة…',seeText:'عرض النص الذي تمت قراءته',invoiceFail:'تعذّرت قراءة الملف',more:'المزيد',newTx:'معاملة جديدة',login:'سجّل الدخول للمزامنة',password:'كلمة المرور',signIn:'دخول',wrongPw:'كلمة المرور غلط، جرّب تاني.',signUp:'إنشاء حساب',email:'الإيميل',forgotPw:'نسيت كلمة المرور؟',newPw:'كلمة مرور جديدة',newPwLabel:'كلمة المرور (8 حروف أو أكتر)',noAccount:'جديد هنا؟ اعمل حساب',haveAccount:'عندي حساب',back:'رجوع',checkEmail:'افتح الإيميل ودوس على الرابط عشان تأكد حسابك، وبعدين سجّل دخول.',resetSent:'لو الإيميل ده ليه حساب، هيوصلك رابط تغيير كلمة المرور.',pwChanged:'اتغيرت كلمة المرور',wrongLogin:'الإيميل أو كلمة المرور غلط.',confirmFirst:'أكّد إيميلك الأول: افتح الرابط اللي بعتناهولك.',emailUsed:'الإيميل ده ليه حساب بالفعل. سجّل دخول.',pwShort:'استخدم 8 حروف على الأقل.',tooMany:'محاولات كتير. استنى كام دقيقة وجرّب تاني.',account:'الحساب',signedInAs:'داخل بحساب',localNote:'بياناتك على الجهاز ده بس. اعمل حساب مجاني عشان تتحفظ وتقدر تستخدمها على أجهزتك التانية.',delAccount:'حذف الحساب',delAccountMsg:'ده هيمسح حسابك وكل بياناته من السيرفر، نهائياً. لو عايز تحتفظ بحاجة، اعمل نسخة احتياطية الأول.',delForever:'احذف نهائياً',accountDeleted:'اتمسح حسابك.',signOutMsg:'بياناتك محفوظة في حسابك. هتتمسح من الجهاز ده، ومعاها صور الفواتير (دي محفوظة على الجهاز ده بس).',unsynced:'فيه {n} تعديلات لسه ما وصلتش لحسابك (مفيش نت). لو خرجت دلوقتي هتضيع.',migrateTitle:'تنقل بياناتك للحساب ده؟',migrateMsg:'على الجهاز ده {n} عملية مش في أي حساب. تنقلها للحساب اللي لسه داخل بيه؟ لو لأ، هتتمسح من الجهاز.',migrateYes:'انقلها',migrateNo:'لا، امسحها',welcomeTitle:'اعرف فلوسك بتروح فين',welcomeSub:'تطبيق مصروفات بسيط ومجاني، بالعربي والإنجليزي، معمول للإمارات. وبيشتغل من غير نت.',startFree:'ابدأ مجاناً',tryLocal:'جرّب من غير حساب',f1:'قراءة الفواتير',f1d:'صورة أو PDF: المبلغ والتاريخ والمحل بيتكتبوا لوحدهم.',f2:'أقساط تابي',f2d:'كل قسط، وتنبيه قبله بيوم.',f3:'ميزانية بتنبهك',f3d:'لكل فئة، وتنبيه عند 90%.',f4:'بياناتك ليك بس',f4d:'محدش يشوفها غيرك، وتقدر تصدّرها أو تمسحها في أي وقت.',privacy:'الخصوصية',terms:'الشروط',agree:'بإنشاء حساب إنت موافق على',local:'على الجهاز ده بس',notes:'ملاحظات الشهر',locked:'محاولات غلط كتير. جرّب تاني بعد {m} دقيقة.',aiReading:'بقرا الفاتورة بالذكاء الاصطناعي…',notify:'تنبيهات: أقساط تابي (قبلها بيوم) والميزانية عند 90%',notifyHint:'على الآيفون لازم تضيف التطبيق للشاشة الرئيسية الأول. والتطبيق مقفول، أندرويد كروم بس هو اللي بيشيك في الخلفية؛ غير كده التنبيه بيظهر لما تفتح التطبيق.',notifyDenied:'الإشعارات مقفولة للموقع ده من إعدادات المتصفح.',notifyOn:'التنبيهات اشتغلت',signOut:'تسجيل خروج',needLogin:'مطلوب تسجيل الدخول',imgErr:'تعذّرت قراءة الصورة',badFile:'ملف النسخة الاحتياطية غير صالح',popups:'اسمح بالنوافذ المنبثقة لتصدير PDF',excelFail:'فشل تصدير Excel (يحتاج إنترنت أول مرة)',showMore:'عرض المزيد',saved2:'تم الحفظ',imported:'تم استيراد النسخة الاحتياطية'}};
 
 /* ---------- storage (IndexedDB) ---------- */
 const DB=(()=>{let p;const open=()=>p||(p=new Promise((res,rej)=>{const r=indexedDB.open('spendwise',1);r.onupgradeneeded=()=>{r.result.createObjectStore('tx',{keyPath:'id'});r.result.createObjectStore('kv',{keyPath:'k'})};r.onsuccess=()=>res(r.result);r.onerror=()=>rej(r.error)}));
 const run=async(s,m,f)=>{const d=await open();return new Promise((res,rej)=>{const t=d.transaction(s,m);const q=f(t.objectStore(s));t.oncomplete=()=>res(q&&q.result);t.onerror=()=>rej(t.error)})};
-return{all:()=>run('tx','readonly',s=>s.getAll()),putMany:a=>run('tx','readwrite',s=>{a.forEach(x=>s.put(x))}),get:k=>run('kv','readonly',s=>s.get(k)).then(r=>r&&r.v),set:(k,v)=>run('kv','readwrite',s=>s.put({k,v}))}})();
-/* === Netlify mode: paste your Apps Script Web App URL and key here === */
-const API_URL='/.netlify/functions/api';   // Netlify proxy (keeps the key secret). Use the /exec URL directly only without Netlify Functions.
-const API_KEY='';   // leave empty when using the Netlify proxy
-const GAS=typeof google!=='undefined'&&google.script&&google.script.run;
-/* The password is sent once to get a signed token that expires; only the token is kept on the device. */
-const getTok=()=>{try{return localStorage.getItem('sw_tok')||''}catch(e){return ''}};
-try{localStorage.removeItem('sw_pw')}catch(e){}   // older versions stored the password itself
-const callApi=(fn,a)=>fetch(API_URL,{method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify({fn,args:a,key:API_KEY,token:getTok()})}).then(async r=>{const t=await r.text();try{return JSON.parse(t)}catch(e){return{error:'HTTP '+r.status+' '+(t.slice(0,80)||'empty response from function')}}});
-const setTok=p=>{try{p?localStorage.setItem('sw_tok',p):localStorage.removeItem('sw_tok')}catch(e){}};
-const apiLogin=pw=>fetch(API_URL,{method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify({fn:'login',pw})}).then(r=>r.json()).catch(()=>({error:'network'}));
-class AuthErr extends Error{constructor(){super('unauthorized');this.auth=true}}
-/* No more prompt(): an unauthorized answer raises AuthErr and the app shows its own sign-in screen once. */
-const gas=(fn,...a)=>GAS?new Promise((ok,no)=>GAS.withSuccessHandler(ok).withFailureHandler(no)[fn](...a)):
- callApi(fn,a).then(r=>{
-  if(r.error==='unauthorized')throw new AuthErr();
-  if(r.error)throw new Error(r.error);return r.ok});
+return{all:()=>run('tx','readonly',s=>s.getAll()),putMany:a=>run('tx','readwrite',s=>{a.forEach(x=>s.put(x))}),get:k=>run('kv','readonly',s=>s.get(k)).then(r=>r&&r.v),set:(k,v)=>run('kv','readwrite',s=>s.put({k,v})),
+  clear:()=>Promise.all([run('tx','readwrite',s=>{s.clear()}),run('kv','readwrite',s=>{s.clear()})])}})();
+/* Invoice reading with AI (Netlify function "invoice"). Off: it costs money per invoice. Before turning it on,
+   make that function check the Supabase sign-in token instead of the old password token. */
+const AI_INVOICE=false;
 
 /* ---------- helpers ---------- */
 const nextDue=r=>{const d=today(),m=d.slice(0,7),c=recDate(m,r.day);return c>=d?c:recDate(shiftMonth(m,1),r.day)};
@@ -93,12 +82,12 @@ const loadOCR=()=>loadScript('https://cdn.jsdelivr.net/npm/tesseract.js@5.1.1/di
 async function pdfText(pdf){let out='';for(let p=1;p<=pdf.numPages;p++){const pg=await pdf.getPage(p);const tc=await pg.getTextContent();const rows={};tc.items.forEach(it=>{const y=Math.round(it.transform[5]/3);(rows[y]=rows[y]||[]).push(it)});Object.keys(rows).sort((a,b)=>b-a).forEach(y=>{out+=rows[y].sort((a,b)=>a.transform[4]-b.transform[4]).map(i=>i.str).join(' ')+'\n'})}return out}
 async function pdfToImage(pdf){try{const pg=await pdf.getPage(1);const v0=pg.getViewport({scale:1});const vp=pg.getViewport({scale:Math.min(2,1000/v0.width)});const c=document.createElement('canvas');c.width=vp.width;c.height=vp.height;await pg.render({canvasContext:c.getContext('2d'),viewport:vp}).promise;return c.toDataURL('image/jpeg',.7)}catch(e){return null}}
 const isPdf=f=>f.type==='application/pdf'||/\.pdf$/i.test(f.name||'');
-const getRcp=async x=>{let v=await DB.get('rcp:'+x.id);if(v)return v;if(x.receipt&&(GAS||API_URL)){v=await gas('getReceipt',x.receipt);if(v)await DB.set('rcp:'+x.id,v);return v||null}return null};
+const getRcp=async x=>(await DB.get('rcp:'+x.id))||null;   // receipt images stay on this device
 /* Invoice reading with Claude through the Netlify function. Returns null when it isn't set up or fails, so the caller falls back to reading on the phone. */
 const b64=f=>new Promise((res,rej)=>{const r=new FileReader();r.onload=()=>res(String(r.result).split(',')[1]);r.onerror=rej;r.readAsDataURL(f)});
 const aiInvoice=async(f,img,cats)=>{try{
   const pdf=isPdf(f)&&f.size<4e6;const data=pdf?await b64(f):img&&img.split(',')[1];if(!data)return null;
-  const r=await fetch('/.netlify/functions/invoice',{method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify({token:getTok(),mediaType:pdf?'application/pdf':'image/jpeg',data,cats:cats.map(c=>c.n)})}).then(x=>x.json());
+  const r=await fetch('/.netlify/functions/invoice',{method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify({token:((await sb.auth.getSession()).data.session||{}).access_token||'',mediaType:pdf?'application/pdf':'image/jpeg',data,cats:cats.map(c=>c.n)})}).then(x=>x.json());
   if(!r.ok)return null;const o=r.ok;const store=(o.store||'').trim(),items=(o.items||'').trim();
   return{name:(store&&items?store+' – '+items:store||items||'Invoice').slice(0,80),amount:o.amount>0?String(o.amount):'',date:o.date||'',cat:o.category||'Other',pay:o.payment||'Cash',note:[o.invoice_no?'Invoice '+o.invoice_no:'',o.currency&&o.currency!=='AED'?o.currency:''].filter(Boolean).join(' · ')}
 }catch(e){return null}};
@@ -153,7 +142,7 @@ function QuickAdd(){const {t,st,cn,saveTx}=useContext(Ctx);
   const read=()=>{setRaw('');setRows(parse(text,st.cats))};
   const ocr=async src=>{const T=await loadOCR();const r=await T.recognize(await prepOCR(src),'ara+eng',{logger:m=>{if(m.status==='recognizing text')setBusy(t('reading')+' '+Math.round(m.progress*100)+'%')}});return r.data.text};
   const readFile=async e=>{const f=e.target.files[0];e.target.value='';if(!f)return;
-    try{if(!GAS&&API_URL){setBusy(t('aiReading'));const img=await toReceipt(f).catch(()=>null);const r=await aiInvoice(f,img,st.cats);
+    try{if(AI_INVOICE){setBusy(t('aiReading'));const img=await toReceipt(f).catch(()=>null);const r=await aiInvoice(f,img,st.cats);
         if(r){setRaw('');setType('expense');setRows([{key:uid(),name:r.name,amount:r.amount,qty:'',cat:r.cat,date:r.date||today(),pay:r.pay,note:r.note,rcp:img}]);return}}
       setBusy(t('reading'));let tx='',img=null;
       if(isPdf(f)){const L=await loadPDF();const pdf=await L.getDocument({data:await f.arrayBuffer()}).promise;tx=await pdfText(pdf);img=await pdfToImage(pdf);if(tx.replace(/\s/g,'').length<20){if(!img)throw new Error('empty pdf');tx=await ocr(img)}}
@@ -245,7 +234,6 @@ function Budget(){const {t,live,st,setSt,money,month,cn}=useContext(Ctx);
       {c.b>0&&<><div className="mut" style={{fontSize:12,margin:'4px 0'}}>{money(by(c.n))} / {money(c.b)} · {Math.round(by(c.n)/c.b*100)}%</div><Bar pct={by(c.n)/c.b*100}/></>}</div>)}</div></div></div>}
 
 function Reports(){const {t,live,st,money,month,setMonth,cn,lang}=useContext(Ctx);
-  const auto=!!st.autoReport;
   const sd=st.startDay||1;const inM=(m,ty)=>live.filter(x=>x.type===ty&&inP(x.date,m,sd));
   const ex=inM(month,'expense'),inc=sum(inM(month,'income')),total=sum(ex);
   const elapsed=month===curPeriod(sd)?daysBetween(pStart(month,sd),today())+1:pDays(month,sd);
@@ -270,16 +258,14 @@ function Reports(){const {t,live,st,money,month,setMonth,cn,lang}=useContext(Ctx
     const buf=await wb.xlsx.writeBuffer();const b=new Blob([buf],{type:'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'});const a=document.createElement('a');a.href=URL.createObjectURL(b);a.download='spendwise-'+month+'.xlsx';a.click()}catch(e){notify(t('excelFail')+': '+(e.message||e))}};
   const csv=()=>{const rows=[['date','type','name','qty','amount','category','payment','note'],...live.filter(x=>inP(x.date,month,sd)).sort((a,b)=>a.date.localeCompare(b.date)).map(x=>[x.date,x.type,x.name,x.qty,x.amount,x.cat,x.pay,x.note])];
     const b=new Blob(['\ufeff'+rows.map(r=>r.map(v=>'"'+String(v??'').replace(/"/g,'""')+'"').join(',')).join('\n')],{type:'text/csv'});const a=document.createElement('a');a.href=URL.createObjectURL(b);a.download='spendwise-'+month+'.csv';a.click()};
-  const toggleAuto=async e=>{const on=e.target.checked;setSt({...st,autoReport:on});if(GAS||API_URL)try{await gas('setAutoReport',on)}catch(x){notify(x.message)}};
   return <div><PageHead icon="bar-chart" title={t('reports')}/><div className="row noprint" style={{marginBottom:14}}><input type="month" value={month} onChange={e=>e.target.value&&setMonth(e.target.value)} style={{maxWidth:200}}/><button className="btn sec" onClick={csv}>{t('csv')}</button><button className="btn sec" onClick={exportXlsx}>{t('exportExcel')}</button><button className="btn" onClick={printReport}>{t('pdf')}</button></div>
     <div className="grid kpis">{[[t('spent'),money(total)],[t('income'),money(inc)],[t('savings'),inc?money(inc-total):'—'],[t('avgDay'),money(total/Math.max(1,elapsed))],[t('highDay'),hd?hd[0].slice(5)+' · '+money(hd[1]):'—'],[t('count'),ex.length]].map(([l,v])=><div className="card kpi" key={l}><div style={{minWidth:0}}><small>{l}</small><b style={{fontSize:18}}>{v}</b></div></div>)}</div>
     <div className="grid two"><div className="card"><h3>{t('byCat')}</h3>{Object.entries(byCat).sort((a,b)=>b[1]-a[1]).map(([c,v])=><div key={c} style={{marginBottom:12}}><div className="row"><span className="itm"><CatIcon c={c} s={24}/>{cn(c)}</span><b style={{flex:0,whiteSpace:'nowrap'}}>{money(v)}</b></div><Bar pct={v/total*100}/></div>)}{!total&&<Empty txt={t('empty')} icon="bar-chart"/>}</div>
     <div className="card"><h3>{t('topItems')}</h3>{topItems.map(([n,c])=><div className="row" key={n}><span style={{flex:3}}>{n}</span><span className="mut" style={{flex:0}}>×{c}</span></div>)}{!topItems.length&&<Empty txt={t('empty')} icon="shopping-cart"/>}
       <h3 style={{marginTop:18}}>{t('vsBudget')}</h3><div>{money(total)} / {st.budget?money(st.budget):'—'}</div>{st.budget>0&&<Bar pct={total/st.budget*100}/>}</div></div>
-    <div className="card"><h3>{t('history')}</h3><ChartBox type="bar" data={{labels:hist.map(h=>h[0]),datasets:[{data:hist.map(h=>h[1]),backgroundColor:hist.map(h=>h[0]===month?'#E0982B':'#4F6BED99'),borderRadius:8,maxBarThickness:38}]}}/></div>
-    <label className="noprint row" style={{marginTop:14}}><input type="checkbox" style={{flex:0,width:18}} checked={auto} onChange={toggleAuto}/><span style={{flex:5}}>{t('autoReport')}</span></label></div>}
+    <div className="card"><h3>{t('history')}</h3><ChartBox type="bar" data={{labels:hist.map(h=>h[0]),datasets:[{data:hist.map(h=>h[1]),backgroundColor:hist.map(h=>h[0]===month?'#E0982B':'#4F6BED99'),borderRadius:8,maxBarThickness:38}]}}/></div></div>}
 
-function Settings(){const {t,st,setSt,tx,importTx,cn,doSync,signOut}=useContext(Ctx);const [nc,setNc]=useState('');
+function Settings(){const {t,st,setSt,tx,importTx,cn,doSync,signOut,delAccount,user,openAuth}=useContext(Ctx);const [nc,setNc]=useState('');
   const toggleNotify=async e=>{const on=e.target.checked;
     if(on){if(!('Notification' in window)||!navigator.serviceWorker){notify(t('notifyHint'));return}
       const p=await Notification.requestPermission();if(p!=='granted'){notify(t('notifyDenied'));return}
@@ -287,18 +273,20 @@ function Settings(){const {t,st,setSt,tx,importTx,cn,doSync,signOut}=useContext(
       notify(t('notifyOn'))}
     else{try{const reg=await navigator.serviceWorker.ready;if(reg.periodicSync)await reg.periodicSync.unregister('sw-reminders')}catch(x){}}
     setSt({...st,notify:on})};
-  const weekly=async e=>{const on=e.target.checked;setSt({...st,weeklyEmail:on});if(GAS||API_URL)try{await gas('setWeeklyEmail',on)}catch(x){notify(x.message)}};
-  const sendTest=async()=>{try{await gas('sendWeeklyReport');notify(t('emailSent'))}catch(x){notify(x.message)}};
   const exp=()=>{const b=new Blob([JSON.stringify({tx,st})],{type:'application/json'});const a=document.createElement('a');a.href=URL.createObjectURL(b);a.download='spendwise-backup.json';a.click()};
   const imp=e=>{const r=new FileReader();r.onload=()=>{try{const d=JSON.parse(r.result);importTx(d.tx||[],d.st);notify(t('imported'))}catch(x){notify(t('badFile'))}};e.target.files[0]&&r.readAsText(e.target.files[0]);e.target.value=''};
-  return <div><PageHead icon="gear" title={t('settings')}/><div className="grid two">
+  return <div><PageHead icon="gear" title={t('settings')}/>
+    <div className="card account" style={{marginBottom:14}}><h3>{t('account')}</h3>{user?<>
+      <div className="itm"><UserRound size={22}/><div style={{minWidth:0}}><div className="mut" style={{fontSize:12}}>{t('signedInAs')}</div><b style={{overflowWrap:'anywhere'}}>{user.email}</b></div></div>
+      <div className="row" style={{marginTop:12}}><button className="btn sec" onClick={signOut}><LogOut size={16}/> {t('signOut')}</button><button className="btn sec danger" onClick={delAccount}><Trash2 size={16}/> {t('delAccount')}</button></div></>
+      :<><p className="mut" style={{marginTop:0}}>{t('localNote')}</p><div className="row"><button className="btn" onClick={()=>openAuth('up')}>{t('signUp')}</button><button className="btn sec" onClick={()=>openAuth('in')}>{t('signIn')}</button></div></>}
+      <p className="mut legal"><a href="privacy.html" target="_blank">{t('privacy')}</a> · <a href="terms.html" target="_blank">{t('terms')}</a></p></div>
+    <div className="grid two">
     <div className="card grid"><h3>{t('language')}</h3><select value={st.lang} onChange={e=>setSt({...st,lang:e.target.value})}><option value="en">English</option><option value="ar">العربية</option></select>
       <label className="row"><input type="checkbox" style={{flex:0,width:18}} checked={!!st.dark} onChange={e=>setSt({...st,dark:e.target.checked})}/><span style={{flex:5}}>{t('dark')}</span></label>
       <div><small className="mut">{t('startDay')}</small><input type="number" min="1" max="28" value={st.startDay||1} onChange={e=>setSt({...st,startDay:Math.max(1,Math.min(28,+e.target.value||1))})}/></div>
-      <label className="row"><input type="checkbox" style={{flex:0,width:18}} checked={!!st.weeklyEmail} onChange={weekly}/><span style={{flex:5}}>{t('weeklyEmail')}</span></label>
       <label className="row"><input type="checkbox" style={{flex:0,width:18}} checked={!!st.notify} onChange={toggleNotify}/><span style={{flex:5}}>{t('notify')}<br/><small className="mut">{t('notifyHint')}</small></span></label>
-      {(GAS||API_URL)&&<button className="btn sec" onClick={sendTest}>{t('sendTest')}</button>}
-      <button className="btn" onClick={doSync}>{t('syncNow')}</button><button className="btn sec" onClick={exp}>{t('exportAll')}</button>{!GAS&&API_URL&&<button className="btn sec" onClick={signOut}><LogOut size={16}/> {t('signOut')}</button>}<label className="btn sec" style={{textAlign:'center'}}>{t('importAll')}<input type="file" accept=".json" hidden onChange={imp}/></label></div>
+      <button className="btn" onClick={doSync}>{t('syncNow')}</button><button className="btn sec" onClick={exp}>{t('exportAll')}</button><label className="btn sec" style={{textAlign:'center'}}>{t('importAll')}<input type="file" accept=".json" hidden onChange={imp}/></label></div>
     <div className="card"><h3>{t('category')}</h3>{st.cats.map(c=><div key={c.n} className="row" style={{marginBottom:6}}><span className="itm" style={{flex:3}}><CatIcon c={c.n} s={24}/>{cn(c.n)}</span>{!DEFCATS.includes(c.n)&&<IconBtn label={t('del')} onClick={()=>setSt({...st,cats:st.cats.filter(x=>x.n!==c.n)})}><X size={16}/></IconBtn>}</div>)}
       <div className="row"><input value={nc} onChange={e=>setNc(e.target.value)} placeholder={t('addCat')} dir="auto"/><button className="btn" disabled={!nc.trim()||st.cats.some(c=>c.n===nc.trim())} onClick={()=>{setSt({...st,cats:[...st.cats,{n:nc.trim(),b:0}]});setNc('')}}>+</button></div></div></div></div>}
 
@@ -399,20 +387,55 @@ function ShoppingPage(){const {t,st,setSt,saveTx,tx,money}=useContext(Ctx);
       <div className="row" style={{marginTop:12,justifyContent:'space-between'}}><span className="mut">{t('estimated')}: <b style={{color:'var(--tx)'}}>{money(est)}</b></span>{items.some(i=>i.done)&&<button className="btn sec" onClick={()=>setSt({...st,shop:items.filter(i=>!i.done)})}>{t('clearDone')}</button>}</div></div>}</div>}
 
 /* ---------- app shell ---------- */
-function Login({onLogin,onSkip,wrong,locked}){const {t}=useContext(Ctx);const [pw,setPw2]=useState('');const [busy,setBusy]=useState(false);
-  const go=async e=>{e.preventDefault();if(!pw)return;setBusy(true);await onLogin(pw);setBusy(false)};
-  return <div className="modal login"><form className="card" onSubmit={go}>
-    <div style={{textAlign:'center'}}><img src="icon-192.png" width="72" height="72" alt="" style={{borderRadius:18}}/><h2 style={{margin:'10px 0 4px'}}>Spend<b style={{color:'var(--ac)'}}>Wise</b></h2><p className="mut" style={{marginTop:0}}>{t('loginHint')}</p></div>
-    <label className="mut" htmlFor="pw" style={{fontSize:13}}>{t('password')}</label>
-    <div className="pwbox"><Lock size={16}/><input id="pw" type="password" autoComplete="current-password" autoFocus value={pw} onChange={e=>setPw2(e.target.value)}/></div>
-    {(wrong||locked)&&<div className="alert b" style={{marginTop:10}}>{locked?t('locked').replace('{m}',locked):t('wrongPw')}</div>}
-    <button className="btn" style={{width:'100%',marginTop:12}} disabled={!pw||busy}>{busy?t('syncing'):t('signIn')}</button>
-    <button type="button" className="btn sec" style={{width:'100%',marginTop:8}} onClick={onSkip}>{t('offlineOnly')}</button></form></div>}
+/* ---------- accounts ---------- */
+const AppLogo=({s=72})=><img src="icon-192.png" width={s} height={s} alt="" style={{borderRadius:s/4}}/>;
+function Auth({mode:m0,onClose}){const {t}=useContext(Ctx);const [mode,setMode]=useState(m0||'in');const [email,setEmail]=useState('');const [pw,setPw]=useState('');const [busy,setBusy]=useState(false);const [msg,setMsg]=useState(null);
+  const back=location.origin+location.pathname;
+  const err=e=>{const m=String(e&&e.message||e);setMsg({bad:true,txt:/invalid login/i.test(m)?t('wrongLogin'):/not confirmed/i.test(m)?t('confirmFirst'):/already (been )?registered/i.test(m)?t('emailUsed'):/password should|at least|weak/i.test(m)?t('pwShort'):/rate limit|too many/i.test(m)?t('tooMany'):/fetch|network/i.test(m)?t('offline'):m})};
+  const go=async e=>{e.preventDefault();setBusy(true);setMsg(null);try{
+    if(mode==='in'){const {error}=await sb.auth.signInWithPassword({email:email.trim(),password:pw});if(error)throw error}
+    else if(mode==='up'){const {data,error}=await sb.auth.signUp({email:email.trim(),password:pw,options:{emailRedirectTo:back}});if(error)throw error;if(!data.session)setMsg({txt:t('checkEmail')})}
+    else if(mode==='reset'){const {error}=await sb.auth.resetPasswordForEmail(email.trim(),{redirectTo:back});if(error)throw error;setMsg({txt:t('resetSent')})}
+    else{const {error}=await sb.auth.updateUser({password:pw});if(error)throw error;notify(t('pwChanged'));onClose()}
+  }catch(x){err(x)}finally{setBusy(false)}};
+  const title={in:t('signIn'),up:t('signUp'),reset:t('forgotPw'),newpw:t('newPw')}[mode];
+  const sw=m=>()=>{setMode(m);setMsg(null)};
+  return <div className="modal login" role="dialog" aria-modal="true" aria-label={title}><form className="card auth" onSubmit={go}>
+    <div style={{textAlign:'center'}}><AppLogo/><h2 style={{margin:'10px 0 2px'}}>Spend<b style={{color:'var(--ac)'}}>Wise</b></h2><p className="mut" style={{marginTop:0}}>{title}</p></div>
+    {mode!=='newpw'&&<><label className="mut" htmlFor="em" style={{fontSize:13}}>{t('email')}</label><div className="pwbox"><Mail size={16}/><input id="em" type="email" autoComplete="email" required autoFocus value={email} onChange={e=>setEmail(e.target.value)} dir="ltr"/></div></>}
+    {mode!=='reset'&&<><label className="mut" htmlFor="pw" style={{fontSize:13,display:'block',marginTop:10}}>{t(mode==='in'?'password':'newPwLabel')}</label><div className="pwbox"><Lock size={16}/><input id="pw" type="password" minLength={mode==='in'?undefined:8} autoComplete={mode==='in'?'current-password':'new-password'} required value={pw} onChange={e=>setPw(e.target.value)} dir="ltr"/></div></>}
+    {msg&&<div className={'alert '+(msg.bad?'b':'ok')} style={{marginTop:10}} role="status">{msg.txt}</div>}
+    <button className="btn" style={{width:'100%',marginTop:12}} disabled={busy}>{busy?'…':title}</button>
+    {mode==='in'&&<><button type="button" className="btn sec" style={{width:'100%',marginTop:8}} onClick={sw('up')}>{t('noAccount')}</button><button type="button" className="linkbtn" onClick={sw('reset')}>{t('forgotPw')}</button></>}
+    {mode==='up'&&<><button type="button" className="btn sec" style={{width:'100%',marginTop:8}} onClick={sw('in')}>{t('haveAccount')}</button><p className="mut legal">{t('agree')} <a href="terms.html" target="_blank">{t('terms')}</a> · <a href="privacy.html" target="_blank">{t('privacy')}</a></p></>}
+    {mode==='reset'&&<button type="button" className="btn sec" style={{width:'100%',marginTop:8}} onClick={sw('in')}>{t('back')}</button>}
+    {mode!=='newpw'&&<button type="button" className="linkbtn" onClick={onClose}>{t('cancel')}</button>}
+  </form></div>}
 
+function Welcome({onAuth,onLocal}){const {t,st,setSt}=useContext(Ctx);
+  const F=[['receipt','f1'],['credit-card','f2'],['chart-increasing','f3'],['gem-stone','f4']];
+  return <div className="welcome"><div className="wl-in">
+    <div className="wl-top"><span className="brand"><img src="favicon-64.png" width="30" height="30" alt=""/><span>Spend<b>Wise</b></span></span>
+      <button className="btn sec sm" onClick={()=>setSt({...st,lang:st.lang==='ar'?'en':'ar'})}>{st.lang==='ar'?'English':'العربية'}</button></div>
+    <div className="wl-hero"><Ico3 n="money-bag" s={96}/><h1>{t('welcomeTitle')}</h1><p>{t('welcomeSub')}</p>
+      <button className="btn big" onClick={()=>onAuth('up')}>{t('startFree')}</button>
+      <button className="btn ghost" onClick={()=>onAuth('in')}>{t('haveAccount')}</button>
+      <button className="linkbtn light" onClick={onLocal}>{t('tryLocal')}</button></div>
+    <div className="wl-feats">{F.map(([ic,k])=><div key={k} className="wl-f"><Ico3 n={ic} s={40}/><div><b>{t(k)}</b><span>{t(k+'d')}</span></div></div>)}</div>
+    <p className="wl-foot"><a href="privacy.html">{t('privacy')}</a> · <a href="terms.html">{t('terms')}</a></p></div></div>}
+
+/* onCancel given: the dialog can't be dismissed by Esc or a tap outside, only by its two buttons */
+const noop=()=>{};
+function Confirm({title,msg,warn,okTxt,danger,onOk,onClose,onCancel,cancelTxt}){const {t}=useContext(Ctx);const [busy,setBusy]=useState(false);
+  return <Modal onClose={onCancel?noop:onClose}><h3>{title}</h3><p className="mut" style={{lineHeight:1.6}}>{msg}</p>{warn&&<div className="alert w">{warn}</div>}
+    <div className="row" style={{justifyContent:'flex-end'}}><button className="btn sec" onClick={onCancel||onClose}>{cancelTxt||t('cancel')}</button><button className={'btn'+(danger?' red':'')} disabled={busy} onClick={async()=>{setBusy(true);try{await onOk()}finally{setBusy(false)}}}>{busy?'…':okTxt}</button></div></Modal>}
+
+const freshSt=s=>({lang:s.lang,dark:s.dark,budget:0,cats:DEFCATS.map(n=>({n,b:0})),updatedAt:0});
 function App(){
   const [tx,setTx]=useState([]);const [st,setStRaw]=useState({lang:/^ar/i.test(navigator.language||'')?'ar':'en',dark:matchMedia('(prefers-color-scheme: dark)').matches,budget:0,cats:DEFCATS.map(n=>({n,b:0})),updatedAt:0});
-  const [page,setPage]=useState('dashboard');const [month,setMonth]=useState(today().slice(0,7));const [ss,setSs]=useState('idle');const [errMsg,setErrMsg]=useState('');const [toast,setToast]=useState(null);const tt=useRef();const upFnRef=useRef(()=>{});const upBusy=useRef(false);const [ready,setReady]=useState(false);
-  const [login,setLogin]=useState(null);/* null | {wrong:bool} */const authBlocked=useRef(false);
+  const [page,setPage]=useState('dashboard');const [month,setMonth]=useState(today().slice(0,7));const [ss,setSs]=useState('idle');const [errMsg,setErrMsg]=useState('');const [toast,setToast]=useState(null);const tt=useRef();const [ready,setReady]=useState(false);
+  const [user,setUser]=useState(null);const uidRef=useRef(null);const syncing=useRef(false);
+  const [auth,setAuth]=useState(null);/* null | 'in' | 'up' | 'reset' | 'newpw' */const [welcome,setWelcome]=useState(false);const [ask,setAsk]=useState(null);
   const [note,setNote]=useState('');const nt=useRef();
   notifyFn=m=>{setNote(m);clearTimeout(nt.current);nt.current=setTimeout(()=>setNote(''),4500)};
   const [more,setMore]=useState(false);const [newTx,setNewTx]=useState(false);
@@ -424,45 +447,62 @@ function App(){
   useEffect(()=>{document.documentElement.dir=lang==='ar'?'rtl':'ltr';document.documentElement.lang=lang;document.body.className=st.dark?'dark':'';
     const m=document.querySelector('meta[name=theme-color]');if(m)m.content=st.dark?'#0B1226':'#0E1B3D'},[lang,st.dark]);
 
-  const doSync=useCallback(async(force)=>{
-    if(authBlocked.current&&force!==true)return;   // waiting for the user to sign in: don't hammer the server
-    if(!navigator.onLine){setSs('offline');return}
-    if(!GAS&&!API_URL){setSs('local');return}
-    setSs('syncing');
-    try{const pend=(await DB.all()).filter(r=>!r.synced);const local=await DB.get('st');
-      const res=await gas('sync',pend,local);
+  /* sync: send local changes, fetch only what changed on the server since the last time */
+  const doSync=useCallback(async(force,preferServer)=>{
+    const uid=uidRef.current;if(!uid){setSs('local');return}
+    if(syncing.current)return;if(!navigator.onLine){setSs('offline');return}
+    syncing.current=true;setSs('syncing');let again=false;
+    if(!(await sb.auth.getSession()).data.session){syncing.current=false;setSs('auth');return}
+    try{const pendingRecs=(await DB.all()).filter(r=>!r.synced);const local=await DB.get('st');const pushed=(await DB.get('stPushed'))||0;
+      const res=await syncCloud({uid,pending:pendingRecs,settings:local,settingsDirty:!preferServer&&!!local&&local.updatedAt>pushed,cursor:await DB.get('cursor')});
+      if(uidRef.current!==uid)return;   // signed out meanwhile
       const m={};(await DB.all()).forEach(r=>m[r.id]=r);
-      res.records.forEach(s=>{const l=m[s.id];if(!l||s.updatedAt>=l.updatedAt)m[s.id]={...s,synced:true,hasReceipt:!!s.receipt||(l?!!l.hasReceipt:false)}});
+      pendingRecs.forEach(p=>{const c=m[p.id];if(c&&c.updatedAt===p.updatedAt)m[p.id]={...c,synced:true}});
+      res.records.forEach(s=>{const l=m[s.id];if(!l||s.updatedAt>=l.updatedAt)m[s.id]={...s,synced:true,hasReceipt:l?!!l.hasReceipt:false}});
       const all=Object.values(m);await DB.putMany(all);setTx(all);
-      if(res.settings&&res.settings.updatedAt>(local?local.updatedAt:0)){await DB.set('st',res.settings);setStRaw(ensureCat(res.settings))}
-      authBlocked.current=false;setLogin(null);setSs('synced');upFnRef.current();
-    }catch(e){
-      if(e&&e.auth){authBlocked.current=true;setSs('auth');setLogin({wrong:false});return}
-      console.error(e);setErrMsg(String(e&&e.message||e).slice(0,120));setSs('error')}
+      if(local&&!preferServer)await DB.set('stPushed',local.updatedAt);
+      if(res.settings&&(preferServer||res.settings.updatedAt>(local?local.updatedAt:0))){await DB.set('st',res.settings);await DB.set('stPushed',res.settings.updatedAt);setStRaw(ensureCat(res.settings))}
+      if(res.cursor)await DB.set('cursor',res.cursor);
+      again=all.some(r=>!r.synced);setSs('synced');
+    }catch(e){const msg=String(e&&e.message||e);
+      if(/jwt|session|not authenticated|401/i.test(msg)){setSs('auth');return}
+      console.error(e);setErrMsg(msg.slice(0,120));setSs('error')}
+    finally{syncing.current=false;if(again)setTimeout(()=>doSync(),1500)}
   },[]);
-  const timer=useRef();const queueSync=()=>{clearTimeout(timer.current);timer.current=setTimeout(doSync,600)};
-  const doLogin=async pw=>{const r=await apiLogin(pw);
-    if(r.ok){setTok(r.ok.token);await doSync(true);return}
-    if(r.error==='locked'){setLogin({locked:Math.ceil((r.retryIn||900)/60)});return}
-    if(r.error==='unauthorized'){setLogin({wrong:true});return}
-    notify(t('error')+': '+(r.error||''))};
-  const skipLogin=()=>setLogin(null);
-  const signOut=()=>{setTok('');authBlocked.current=true;setSs('auth');setLogin({wrong:false})};
+  const timer=useRef();const queueSync=()=>{clearTimeout(timer.current);timer.current=setTimeout(doSync,800)};
 
-  useEffect(()=>{(async()=>{const all=await DB.all();const s=await DB.get('st');setTx(all);if(s)setStRaw(ensureCat(s));setReady(true);doSync()})();
-    const on=()=>doSync(),off=()=>setSs('offline');addEventListener('online',on);addEventListener('offline',off);const iv=setInterval(doSync,60000);
-    return()=>{removeEventListener('online',on);removeEventListener('offline',off);clearInterval(iv)}},[]);
+  const wipe=async()=>{await DB.clear();setTx([]);setStRaw(s=>freshSt(s))};
+  /* first sign-in on this device: whose data is here? */
+  const adopt=async u=>{if(uidRef.current===u.id)return;uidRef.current=u.id;setUser(u);setAuth(null);setWelcome(false);
+    const owner=await DB.get('owner');
+    if(owner===u.id){doSync(true);return}
+    if(owner){await wipe();await DB.set('owner',u.id);doSync(true,true);return}   // another account used this device before
+    const n=(await DB.all()).filter(x=>!x.deleted).length;
+    if(n>0){setAsk({kind:'migrate',n});return}
+    await DB.set('owner',u.id);doSync(true,true)};
+  const migrate=async yes=>{const u=uidRef.current;setAsk(null);
+    if(yes){const all=await DB.all();await DB.putMany(all.map(r=>({...r,synced:false,updatedAt:r.updatedAt||Date.now()})));await DB.set('owner',u);doSync(true)}
+    else{await wipe();await DB.set('owner',u);doSync(true,true)}};
+  const endSession=async()=>{uidRef.current=null;try{await sb.auth.signOut({scope:'local'})}catch(e){}await wipe();setUser(null);setSs('local');setAsk(null);setPage('dashboard');setWelcome(true)};
+  const signOut=async()=>{await doSync(true);setAsk({kind:'out',left:(await DB.all()).filter(r=>!r.synced).length})};
+  const delAccount=()=>setAsk({kind:'delete'});
+
+  useEffect(()=>{(async()=>{const all=await DB.all();const s=await DB.get('st');setTx(all);if(s)setStRaw(ensureCat(s));
+      const {data}=await sb.auth.getSession();const u=data.session&&data.session.user;
+      if(u)await adopt(u);else{setSs('local');if(!all.some(x=>!x.deleted)&&!(await DB.get('localOnly')))setWelcome(true)}
+      setReady(true)})();
+    const {data:sub}=sb.auth.onAuthStateChange((ev,session)=>{
+      if(ev==='PASSWORD_RECOVERY'){setAuth('newpw');return}
+      if(ev==='SIGNED_OUT'&&uidRef.current){setSs('auth');return}   // session ended elsewhere (expired, password changed, account deleted): keep local data, ask to sign in
+      if(session&&session.user&&(ev==='SIGNED_IN'||ev==='INITIAL_SESSION'))setTimeout(()=>adopt(session.user),0)});   // never await Supabase inside this callback
+    const on=()=>doSync(),off=()=>setSs('offline'),vis=()=>{if(document.visibilityState==='visible')doSync()};
+    addEventListener('online',on);addEventListener('offline',off);document.addEventListener('visibilitychange',vis);const iv=setInterval(doSync,5*60e3);
+    return()=>{sub.subscription.unsubscribe();removeEventListener('online',on);removeEventListener('offline',off);document.removeEventListener('visibilitychange',vis);clearInterval(iv)}},[]);
 
   const saveTx=async recs=>{const now=Date.now();const out=recs.map(r=>({createdAt:now,...r,updatedAt:now,synced:false,deleted:!!r.deleted}));await DB.putMany(out);
     setTx(p=>{const m={};p.forEach(x=>m[x.id]=x);out.forEach(x=>m[x.id]=x);return Object.values(m)});queueSync()};
   const delMany=xs=>{saveTx(xs.map(x=>({...x,deleted:true})));setToast(xs);clearTimeout(tt.current);tt.current=setTimeout(()=>setToast(null),7000)};
   const delTx=x=>delMany([x]);
-  const uploadReceipts=async()=>{if(upBusy.current||!(GAS||API_URL))return;upBusy.current=true;
-    try{for(const r of await DB.all()){if(r.deleted||!r.hasReceipt||r.receipt)continue;const v=await DB.get('rcp:'+r.id);if(!v)continue;
-      const fid=await gas('saveReceipt',r.id,v);if(!fid)continue;
-      const cur=(await DB.all()).find(x=>x.id===r.id);if(cur&&cur.hasReceipt&&!cur.receipt)await saveTx([{...cur,receipt:fid}])}}
-    catch(e){console.error(e)}finally{upBusy.current=false}};
-  upFnRef.current=uploadReceipts;
   const undo=()=>{saveTx(toast.map(x=>({...x,deleted:false})));setToast(null)};
   const setSt=async n=>{const v={...n,updatedAt:Date.now()};setStRaw(v);await DB.set('st',v);queueSync()};
   const importTx=async(recs,s)=>{const now=Date.now();const out=recs.map(r=>({...r,updatedAt:now,synced:false}));await DB.putMany(out);setTx(p=>{const m={};p.forEach(x=>m[x.id]=x);out.forEach(x=>m[x.id]=x);return Object.values(m)});if(s)setSt(s);else queueSync()};
@@ -490,13 +530,14 @@ function App(){
   const label=ss==='syncing'?t('syncing'):ss==='offline'?t('offline'):ss==='auth'?t('needLogin'):ss==='error'?t('error')+' ('+errMsg+')':ss==='local'?t('local'):pend?pend+' '+t('pending'):t('synced');
   const tone=ss==='error'||ss==='auth'?'bad':ss==='offline'||ss==='syncing'||pend?'warn':'ok';
   if(!ready)return null;
+  if(welcome)return <Ctx.Provider value={{t,st,setSt,lang}}><Welcome onAuth={setAuth} onLocal={async()=>{await DB.set('localOnly',true);setWelcome(false)}}/>{auth&&<Auth mode={auth} onClose={()=>setAuth(null)}/>}{note&&<div className="toast" role="status"><span>{note}</span></div>}</Ctx.Provider>;
   const nav=[['dashboard',LayoutDashboard],['transactions',ReceiptText],['calendar',CalendarDays],['budget',PiggyBank],['reports',BarChart3],['tabby',CreditCard],['recur',Repeat],['goals',Target],['shopping',ShoppingCart],['settings',Gear]];
   const main4=['dashboard','transactions','budget'];
   const go=k=>{setPage(k);setMore(false);scrollTo(0,0)};
   const Page={dashboard:Dashboard,transactions:Transactions,budget:Budget,reports:Reports,tabby:TabbyPage,recur:RecurringPage,goals:GoalsPage,calendar:CalendarPage,shopping:ShoppingPage,settings:Settings}[page];
-  const syncPill=<button className={'sync '+tone} onClick={()=>ss==='auth'?setLogin({wrong:false}):doSync(true)} title={label}><i/>{label}</button>;
+  const syncPill=<button className={'sync '+tone} onClick={()=>ss==='local'?setAuth('up'):ss==='auth'?setAuth('in'):doSync(true)} title={label}><i/>{label}</button>;
   const tabBtn=(k,I)=><button key={k} className={'tb'+(page===k?' on':'')} onClick={()=>go(k)}><I size={22} strokeWidth={page===k?2.4:1.8}/><span>{t(k)}</span></button>;
-  return <Ctx.Provider value={{t,st,setSt,tx,live,money,cn,lang,month,setMonth,saveTx,delTx,delMany,importTx,alerts,doSync,signOut}}>
+  return <Ctx.Provider value={{t,st,setSt,tx,live,money,cn,lang,month,setMonth,saveTx,delTx,delMany,importTx,alerts,doSync,signOut,delAccount,user,openAuth:setAuth}}>
     <div className="app">
       <aside><h1><img src="favicon-64.png" width="30" height="30" alt=""/><span>Spend<b>Wise</b></span></h1>
         {nav.map(([k,I])=><button key={k} className={'nav'+(page===k?' on':'')} onClick={()=>go(k)} aria-current={page===k?'page':undefined}><I size={18}/>{t(k)}</button>)}
@@ -510,7 +551,10 @@ function App(){
     </div>
     {more&&<Modal sheet onClose={()=>setMore(false)}><div className="moregrid">{[['reports','bar-chart'],['calendar','spiral-calendar'],['tabby','credit-card'],['recur','repeat-button'],['goals','trophy'],['shopping','shopping-cart'],['settings','gear']].map(([k,ic])=><button key={k} className={'mg'+(page===k?' on':'')} onClick={()=>go(k)}><Ico3 n={ic} s={44}/><span>{t(k)}</span></button>)}</div></Modal>}
     {newTx&&<Modal onClose={()=>setNewTx(false)}><h3>{t('newTx')}</h3><TxForm tx={{id:uid()}} onCancel={()=>setNewTx(false)} onSave={r=>{saveTx([r]);setNewTx(false);notifyFn(t('saved2'))}}/></Modal>}
-    {login&&<Login wrong={login.wrong} locked={login.locked} onLogin={doLogin} onSkip={skipLogin}/>}
+    {auth&&<Auth mode={auth} onClose={()=>setAuth(null)}/>}
+    {ask&&ask.kind==='migrate'&&<Confirm title={t('migrateTitle')} msg={t('migrateMsg').replace('{n}',ask.n)} okTxt={t('migrateYes')} onOk={()=>migrate(true)} cancelTxt={t('migrateNo')} onCancel={()=>migrate(false)}/>}
+    {ask&&ask.kind==='out'&&<Confirm title={t('signOut')} msg={t('signOutMsg')} warn={ask.left?t('unsynced').replace('{n}',ask.left):''} okTxt={t('signOut')} onOk={endSession} onClose={()=>setAsk(null)}/>}
+    {ask&&ask.kind==='delete'&&<Confirm title={t('delAccount')} msg={t('delAccountMsg')} okTxt={t('delForever')} danger onOk={async()=>{try{await deleteAccount();await endSession();notify(t('accountDeleted'))}catch(e){notify(t('error')+': '+(e.message||e))}}} onClose={()=>setAsk(null)}/>}
     {toast&&<div className="toast"><span>{t('deletedMsg')}{toast.length>1?' ('+toast.length+')':''}</span><button onClick={undo}><Undo2 size={16}/> {t('undo')}</button></div>}
     {note&&!toast&&<div className="toast" role="status"><span>{note}</span><button aria-label="close" onClick={()=>setNote('')}><X size={16}/></button></div>}
   </Ctx.Provider>}
