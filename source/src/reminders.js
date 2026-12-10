@@ -1,0 +1,45 @@
+// Which reminders are due today: Tabby installments (the day before, on the day, overdue)
+// and budgets at 90% / 100%. Used by the app when it opens and by the service worker's
+// background check. Each reminder has a stable id so it is shown only once.
+import { today, addDays2, inP, curPeriod, sum, pending } from './core.js';
+
+const S = {
+  en: {
+    tomorrow: 'Tabby installment due tomorrow', today: 'Tabby installment due today',
+    late: n => n + (n === 1 ? ' Tabby installment is' : ' Tabby installments are') + ' overdue',
+    b90: 'You have used 90% of your budget', b100: 'You are over budget',
+    budget: 'Monthly budget', of: 'of',
+  },
+  ar: {
+    tomorrow: 'قسط تابي مستحق بكرة', today: 'قسط تابي مستحق النهارده',
+    late: n => (n === 1 ? 'عندك قسط تابي متأخر' : 'عندك ' + n + ' أقساط تابي متأخرة'),
+    b90: 'وصلت لـ 90% من الميزانية', b100: 'تخطيت الميزانية',
+    budget: 'الميزانية الشهرية', of: 'من',
+  },
+};
+
+export function dueReminders(st, records, catName = c => c, money = n => n.toFixed(2) + ' AED') {
+  if (!st) return [];
+  const L = S[st.lang === 'ar' ? 'ar' : 'en'], d = today(), tmr = addDays2(d, 1), out = [];
+  const pend = pending(st.plans || []);
+  for (const x of pend) {
+    if (x.date === tmr || x.date === d) out.push({
+      id: 'tabby:' + x.plan.id + ':' + x.i + ':' + (x.date === d ? 'd' : 't'),
+      title: x.date === d ? L.today : L.tomorrow,
+      body: x.plan.name + ' (' + (x.i + 1) + '/' + x.plan.n + ') — ' + money(x.amount),
+    });
+  }
+  const late = pend.filter(x => x.date < d);
+  if (late.length) out.push({ id: 'late:' + d, title: L.late(late.length), body: late.map(x => x.plan.name + ' — ' + money(x.amount)).slice(0, 3).join('\n') });
+
+  const sd = st.startDay || 1, per = curPeriod(sd);
+  const cur = (records || []).filter(x => !x.deleted && x.type === 'expense' && inP(x.date, per, sd));
+  const check = (key, name, spent, limit) => {
+    if (!(limit > 0)) return;
+    const p = spent / limit * 100, lvl = p >= 100 ? 100 : p >= 90 ? 90 : 0;
+    if (lvl) out.push({ id: 'b' + lvl + ':' + per + ':' + key, title: lvl === 100 ? L.b100 : L.b90, body: name + ': ' + money(spent) + ' ' + L.of + ' ' + money(limit) });
+  };
+  check('all', L.budget, sum(cur), st.budget);
+  for (const c of st.cats || []) check(c.n, catName(c.n), sum(cur.filter(x => x.cat === c.n)), c.b);
+  return out;
+}

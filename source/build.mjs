@@ -21,7 +21,14 @@ const preload = fonts.map(f => `<link rel="preload" href="${rel(f)}" as="font" t
 let html = readFileSync('index.template.html', 'utf8').replace('%%JS%%', rel(js)).replace('%%CSS%%', rel(css)).replace('%%PRELOAD%%', preload);
 writeFileSync(OUT + '/index.html', html);
 cpSync('public', OUT, { recursive: true });
-// stamp the service worker so each deploy gets a fresh cache
-const sw = readFileSync('public/sw.js', 'utf8').replace(/const C = '[^']*'/, `const C = 'spendwise-${basename(js).replace(/^app-|\.js$/g, '')}'`);
-writeFileSync(OUT + '/sw.js', sw);
+// service worker: bundled (it shares the reminder logic with the app) and stamped so each deploy gets a fresh cache
+await esbuild.build({
+  entryPoints: ['src/sw.js'], bundle: true, minify: true, format: 'iife', target: ['es2019'], outfile: OUT + '/sw.js',
+  define: { CACHE_NAME: JSON.stringify('spendwise-' + basename(js).replace(/^app-|\.js$/g, '')) }, legalComments: 'none', logLevel: 'warning',
+});
+// Netlify functions: bundled with their dependencies (Anthropic SDK), so Netlify needs no npm install
+await esbuild.build({
+  entryPoints: ['functions/api.mjs', 'functions/invoice.mjs'], bundle: true, platform: 'node', target: 'node18', format: 'cjs',
+  outdir: OUT + '/netlify/functions', legalComments: 'none', logLevel: 'warning',
+});
 for (const f of outs) console.log((r.metafile.outputs[f].bytes / 1024).toFixed(1).padStart(8) + ' KB  ' + f);
