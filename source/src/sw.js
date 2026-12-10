@@ -1,0 +1,42 @@
+// Service worker: network-first with cache fallback (always fresh online, works offline),
+// plus a background reminder check where the browser supports Periodic Background Sync
+// (Chrome / Edge on Android with the app installed). Built by build.mjs into ../files/sw.js.
+import { dueReminders } from './reminders.js';
+const C = CACHE_NAME; // replaced at build time with a name per deploy
+
+self.addEventListener('install', () => self.skipWaiting());
+self.addEventListener('activate', e => e.waitUntil(
+  caches.keys().then(ks => Promise.all(ks.filter(k => k !== C).map(k => caches.delete(k)))).then(() => self.clients.claim())
+));
+self.addEventListener('fetch', e => {
+  const u = new URL(e.request.url);
+  if (e.request.method !== 'GET' || u.pathname.startsWith('/.netlify/')) return;
+  e.respondWith(
+    fetch(e.request).then(r => { const c = r.clone(); caches.open(C).then(x => x.put(e.request, c)); return r; })
+      .catch(() => caches.match(e.request).then(r => r || caches.match('./')))
+  );
+});
+
+// Same IndexedDB the app uses ('spendwise': stores 'tx' and 'kv').
+const idb = () => new Promise((res, rej) => { const r = indexedDB.open('spendwise', 1); r.onupgradeneeded = () => { r.result.createObjectStore('tx', { keyPath: 'id' }); r.result.createObjectStore('kv', { keyPath: 'k' }); }; r.onsuccess = () => res(r.result); r.onerror = () => rej(r.error); });
+const req = q => new Promise((res, rej) => { q.onsuccess = () => res(q.result); q.onerror = () => rej(q.error); });
+async function checkReminders() {
+  const db = await idb();
+  const kv = k => req(db.transaction('kv').objectStore('kv').get(k)).then(r => r && r.v);
+  const st = await kv('st');
+  if (!st || !st.notify) return;
+  const recs = await req(db.transaction('tx').objectStore('tx').getAll());
+  const seen = new Set((await kv('seenRem')) || []);
+  const fmt = new Intl.NumberFormat(st.lang === 'ar' ? 'ar-AE' : 'en-AE', { style: 'currency', currency: 'AED', maximumFractionDigits: 2 });
+  const fresh = dueReminders(st, recs, c => c, n => fmt.format(n || 0)).filter(r => !seen.has(r.id));
+  for (const r of fresh) {
+    await self.registration.showNotification(r.title, { body: r.body, tag: r.id, icon: 'icon-192.png', badge: 'favicon-64.png', lang: st.lang, dir: st.lang === 'ar' ? 'rtl' : 'ltr' });
+    seen.add(r.id);
+  }
+  if (fresh.length) await req(db.transaction('kv', 'readwrite').objectStore('kv').put({ k: 'seenRem', v: [...seen].slice(-300) }));
+}
+self.addEventListener('periodicsync', e => { if (e.tag === 'sw-reminders') e.waitUntil(checkReminders()); });
+self.addEventListener('notificationclick', e => {
+  e.notification.close();
+  e.waitUntil(self.clients.matchAll({ type: 'window', includeUncontrolled: true }).then(ws => ws.length ? ws[0].focus() : self.clients.openWindow('./')));
+});
