@@ -156,3 +156,13 @@ input[type=checkbox]{width:18px;height:18px;min-height:0;padding:0;accent-color:
 .wl-f b{display:block;margin-bottom:3px}.wl-f span{color:#B9C4E4;font-size:14px;line-height:1.5}
 .wl-foot{margin-top:auto;padding-top:28px;text-align:center;font-size:13px}
 .wl-foot a{color:#B9C4E4}
+
+/* install + onboarding */
+.card.install{display:flex;align-items:center;gap:12px;margin-bottom:14px;flex-wrap:wrap}
+.card.install>div{min-width:160px}
+.account .card.install{margin:14px 0 0;box-shadow:none;border:1px dashed var(--bd)}
+.wl-install{margin:0 auto 18px;width:min(560px,100%)}
+.wl-install .card.install{background:rgba(255,255,255,.07);border:1px solid rgba(255,255,255,.14);color:#fff;box-shadow:none}
+.wl-install .mut{color:#B9C4E4}
+.steps{padding-inline-start:20px;line-height:1.9;margin:6px 0 10px}
+.kbd{display:inline-flex;align-items:center;justify-content:center;width:28px;height:26px;border:1px solid var(--bd);border-radius:7px;vertical-align:middle;color:var(--ac2,var(--ac))}
