@@ -10,10 +10,15 @@
    - `src/app.jsx` و`src/styles.css`: التطبيق.
    - `src/core.js`: حسابات التواريخ وفترة الراتب وأقساط تابي.
    - `src/reminders.js`: قواعد التنبيهات.
+   - `src/insights.js`: ملاحظات الشهر في لوحة التحكم.
+   - `src/parse.js`: قراءة الإدخال السريع ونص الفواتير.
    - `src/sw.js`: الـ service worker.
    - `functions/`: الـ Netlify functions (`api.mjs` للمزامنة، و`invoice.mjs` لقراءة الفواتير، و`auth.mjs` للدخول).
 4. `npm run build`: بيكتب كل حاجة جاهزة في `../files` (`index.html` و`assets/` و`icons/` و`sw.js` و`netlify/functions/*.js`). `Code.gs` مش بيتلمس.
 5. اعمل commit لـ `source/` و`files/` مع بعض.
+
+## الاختبارات
+`npm test` بيجرّب قراءة الفواتير (عربي وإنجليزي)، والإدخال السريع، وأيام المصروفات المتكررة، والتنبيهات، وملاحظات الشهر. شغّله قبل أي commit.
 
 ## إعدادات Netlify (Environment variables)
 | المتغير | لازم؟ | فايدته |

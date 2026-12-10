@@ -16,3 +16,5 @@ export const addDays2=(d,n)=>{const [y,m,dd]=d.split('-').map(Number);return iso
 export const addMonths2=(d,n)=>{const [y,m,dd]=d.split('-').map(Number);const last=new Date(y,m+n,0).getDate();return iso(new Date(y,m-1+n,Math.min(dd,last)))};
 export const schedule=p=>{const base=Math.floor(p.total/p.n*100)/100;return Array.from({length:p.n},(_,i)=>({i,date:p.every==='month'?addMonths2(p.first,i):addDays2(p.first,i*(+p.every||14)),amount:i===p.n-1?Math.round((p.total-base*(p.n-1))*100)/100:base,paid:(p.paid||{})[i]}))};
 export const pending=plans=>plans.flatMap(p=>schedule(p).filter(s=>!s.paid).map(s=>({...s,plan:p}))).sort((a,b)=>a.date.localeCompare(b.date));
+// A monthly date on day N, moved to the month's last day when the month is shorter (31 -> 30 Apr, 28/29 Feb).
+export const recDate=(m,day)=>m+'-'+pad2(Math.min(+day||1,dim(m)));
