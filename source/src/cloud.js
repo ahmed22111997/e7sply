@@ -1,0 +1,47 @@
+// Accounts and sync with Supabase. Each user's rows are protected by Row Level Security
+// in the database (supabase/schema.sql), so this public key can only reach the signed-in
+// user's own data.
+import { createClient } from '@supabase/supabase-js';
+
+const SUPABASE_URL = 'https://xttlmmpukazdyslmfmea.supabase.co';
+const SUPABASE_KEY = 'sb_publishable_Mzq1H96VdmNOk7kQqNxRfA_3sfIAumo'; // publishable key: meant to be in the app
+
+export const sb = createClient(SUPABASE_URL, SUPABASE_KEY, {
+  auth: { persistSession: true, autoRefreshToken: true, detectSessionInUrl: true, flowType: 'pkce' },
+});
+
+// Fields that stay on this phone only (receipt images live in IndexedDB, not in the cloud).
+const strip = r => { const { synced, hasReceipt, receipt, ...d } = r; return d; };
+const PAGE = 1000;
+
+/**
+ * One sync round: send what changed here, then fetch what changed on the server since `cursor`.
+ * Returns { records, settings, cursor }. Pulls overlap by a minute so a row committed a little late
+ * is never missed; duplicates are harmless because the newest updatedAt wins on both sides.
+ */
+export async function syncCloud({ uid, pending, settings, settingsDirty, cursor }) {
+  for (let i = 0; i < pending.length; i += 500) {
+    const rows = pending.slice(i, i + 500).map(r => ({ user_id: uid, id: r.id, data: strip(r), updated_at: r.updatedAt || Date.now(), deleted: !!r.deleted }));
+    const { error } = await sb.from('transactions').upsert(rows, { onConflict: 'user_id,id' });
+    if (error) throw error;
+  }
+  if (settings && settingsDirty) {
+    const { error } = await sb.from('settings').upsert({ user_id: uid, data: settings, updated_at: settings.updatedAt || Date.now() }, { onConflict: 'user_id' });
+    if (error) throw error;
+  }
+  let since = cursor ? new Date(Date.parse(cursor) - 60e3).toISOString() : '1970-01-01T00:00:00Z', max = cursor || null;
+  const records = [];
+  for (;;) {
+    const { data, error } = await sb.from('transactions').select('id,data,updated_at,deleted,server_at')
+      .gt('server_at', since).order('server_at', { ascending: true }).limit(PAGE);
+    if (error) throw error;
+    for (const r of data) records.push({ ...r.data, id: r.id, updatedAt: Number(r.updated_at), deleted: r.deleted });
+    if (data.length) { since = data[data.length - 1].server_at; if (!max || since > max) max = since; }
+    if (data.length < PAGE) break;
+  }
+  const { data: s, error: se } = await sb.from('settings').select('data,updated_at').maybeSingle();
+  if (se) throw se;
+  return { records, settings: s ? { ...s.data, updatedAt: Number(s.updated_at) } : null, cursor: max };
+}
+
+export const deleteAccount = async () => { const { error } = await sb.rpc('delete_my_account'); if (error) throw error; };
