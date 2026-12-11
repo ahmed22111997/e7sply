@@ -1,14 +1,29 @@
 // Accounts and sync with Supabase. Each user's rows are protected by Row Level Security
 // in the database (supabase/schema.sql), so this public key can only reach the signed-in
 // user's own data.
-import { createClient } from '@supabase/supabase-js';
+// Only the two Supabase parts the app uses (sign-in and database), not the whole supabase-js
+// bundle (live updates, file storage, edge functions): about 95 KB less to download on every visit.
+import { AuthClient } from '@supabase/auth-js';
+import { PostgrestClient } from '@supabase/postgrest-js';
 
 const SUPABASE_URL = 'https://xttlmmpukazdyslmfmea.supabase.co';
 const SUPABASE_KEY = 'sb_publishable_Mzq1H96VdmNOk7kQqNxRfA_3sfIAumo'; // publishable key: meant to be in the app
 
-export const sb = createClient(SUPABASE_URL, SUPABASE_KEY, {
-  auth: { persistSession: true, autoRefreshToken: true, detectSessionInUrl: true, flowType: 'pkce' },
+const auth = new AuthClient({
+  url: SUPABASE_URL + '/auth/v1',
+  headers: { apikey: SUPABASE_KEY, Authorization: 'Bearer ' + SUPABASE_KEY },
+  storageKey: 'sb-xttlmmpukazdyslmfmea-auth-token',   // same key supabase-js used: people stay signed in
+  persistSession: true, autoRefreshToken: true, detectSessionInUrl: true, flowType: 'pkce',
 });
+// every database request carries the signed-in user's token, so Row Level Security knows who is asking
+const authFetch = async (input, init = {}) => {
+  const h = new Headers(init.headers);
+  h.set('apikey', SUPABASE_KEY);
+  if (!h.has('Authorization')) { const { data } = await auth.getSession(); if (data.session) h.set('Authorization', 'Bearer ' + data.session.access_token); }
+  return fetch(input, { ...init, headers: h });
+};
+const rest = new PostgrestClient(SUPABASE_URL + '/rest/v1', { fetch: authFetch });
+export const sb = { auth, from: t => rest.from(t), rpc: (fn, args) => rest.rpc(fn, args) };
 
 // Fields that stay on this phone only (receipt images live in IndexedDB, not in the cloud).
 const strip = r => { const { synced, hasReceipt, receipt, ...d } = r; return d; };
