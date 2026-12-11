@@ -166,3 +166,12 @@ input[type=checkbox]{width:18px;height:18px;min-height:0;padding:0;accent-color:
 .wl-install .mut{color:#B9C4E4}
 .steps{padding-inline-start:20px;line-height:1.9;margin:6px 0 10px}
 .kbd{display:inline-flex;align-items:center;justify-content:center;width:28px;height:26px;border:1px solid var(--bd);border-radius:7px;vertical-align:middle;color:var(--ac2,var(--ac))}
+
+/* exchange rates */
+.fxpair{display:flex;gap:8px;align-items:center;margin-top:10px}.fxpair select{flex:1;min-width:0}
+.fxres{margin-top:14px;border-radius:18px;padding:16px 18px;color:#fff;background:linear-gradient(135deg,#1B2E66 0%,#0E1B3D 65%,#3A2A10 150%);box-shadow:0 10px 24px rgba(14,27,61,.18)}
+.fxres small{color:#B9C4E4;display:block}.fxres b{display:block;font-size:30px;letter-spacing:-.5px;margin:2px 0 4px}.fxres span{color:#F6C46B;font-size:13px}
+.fxlist{display:grid;gap:8px}
+.fxrow{display:flex;align-items:center;gap:10px;width:100%;text-align:start;background:var(--bg);border:1px solid var(--bd);border-radius:14px;padding:11px 14px;color:inherit;font:inherit;cursor:pointer}
+.fxrow.on{border-color:#E0982B;box-shadow:0 0 0 2px rgba(224,152,43,.25)}
+.fxcode{font-weight:700;min-width:42px}.fxname{flex:1;min-width:0;font-size:13px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.fxrow b{font-variant-numeric:tabular-nums}

@@ -2,6 +2,7 @@
 // plus a background reminder check where the browser supports Periodic Background Sync
 // (Chrome / Edge on Android with the app installed). Built by build.mjs into ../files/sw.js.
 import { dueReminders } from './reminders.js';
+import { moneyFmt } from './currency.js';
 const C = CACHE_NAME; // replaced at build time with a name per deploy
 
 self.addEventListener('install', () => self.skipWaiting());
@@ -28,7 +29,7 @@ async function checkReminders() {
   if (!st || !st.notify) return;
   const recs = await req(db.transaction('tx').objectStore('tx').getAll());
   const seen = new Set((await kv('seenRem')) || []);
-  const fmt = new Intl.NumberFormat(st.lang === 'ar' ? 'ar-AE' : 'en-AE', { style: 'currency', currency: 'AED', maximumFractionDigits: 2 });
+  const fmt = moneyFmt(st.lang, st.cur || 'AED');
   const fresh = dueReminders(st, recs, c => c, n => fmt.format(n || 0)).filter(r => !seen.has(r.id));
   for (const r of fresh) {
     await self.registration.showNotification(r.title, { body: r.body, tag: r.id, icon: 'icon-192.png', badge: 'favicon-64.png', lang: st.lang, dir: st.lang === 'ar' ? 'rtl' : 'ltr' });
