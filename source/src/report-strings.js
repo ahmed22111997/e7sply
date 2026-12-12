@@ -1,0 +1,33 @@
+// Text of the PDF report, per language. Missing keys fall back to English.
+export const RS = {
+  en: {
+    pdfTitle: 'PDF report', tab: { last: 'Last week', this: 'This week', month: 'This month' },
+    title: { last: 'Your weekly report', this: 'This week so far', month: 'Your monthly report' },
+    vs: { last: 'vs. the week before', this: 'vs. last week', month: 'vs. last month' },
+    prevName: { last: 'the week before', this: 'the same days last week', month: 'the same point last month' },
+    spent: 'Total spent', avg: 'Daily average', count: 'Expenses', byDay: 'Day by day', byCat: 'Where it went',
+    top: 'Biggest expenses', budget: 'Monthly budget', soon: 'Coming up (7 days)', used: 'Used so far', of: 'of',
+    daysLeft: n => n + (n === 1 ? ' day left' : ' days left'), notes: 'Notes', noExp: 'No expenses in this period.', noSoon: 'Nothing due in the next 7 days.',
+    nMore: (p, w) => `You spent ${p}% more than ${w}.`, nLess: (p, w) => `You spent ${p}% less than ${w}. Nice!`,
+    nTop: (c, a, p) => `Most of it went to ${c}: ${a} (${p}%).`, nPeak: (d, a) => `Your biggest day was ${d}: ${a}.`,
+    nNoSpend: n => `${n} ${n === 1 ? 'day' : 'days'} without spending.`, nBudget: (p, l) => `${p}% of your monthly budget is used, with ${l} days to go.`,
+    nNone: 'Add expenses and your notes will show up here.',
+    made: 'Made with', download: 'Download PDF', share: 'Share', making: 'Preparing…', fail: 'Could not make the PDF. Try again.',
+    ready: 'Your weekly report is ready', readyBody: a => `Last week you spent ${a}. Open it as a PDF.`, open: 'Open report',
+  },
+  ar: {
+    pdfTitle: 'تقرير PDF', tab: { last: 'الأسبوع اللي فات', this: 'الأسبوع ده', month: 'الشهر ده' },
+    title: { last: 'تقريرك الأسبوعي', this: 'الأسبوع ده لحد دلوقتي', month: 'تقريرك الشهري' },
+    vs: { last: 'مقارنة بالأسبوع اللي قبله', this: 'مقارنة بالأسبوع اللي فات', month: 'مقارنة بالشهر اللي فات' },
+    prevName: { last: 'الأسبوع اللي قبله', this: 'نفس الأيام الأسبوع اللي فات', month: 'نفس الوقت الشهر اللي فات' },
+    spent: 'إجمالي المصروف', avg: 'المتوسط اليومي', count: 'عدد المصروفات', byDay: 'يوم بيوم', byCat: 'الفلوس راحت فين',
+    top: 'أكبر المصروفات', budget: 'الميزانية الشهرية', soon: 'جاي قريب (7 أيام)', used: 'اتصرف لحد دلوقتي', of: 'من',
+    daysLeft: n => 'باقي ' + n + ' يوم', notes: 'ملاحظات', noExp: 'مفيش مصروفات في الفترة دي.', noSoon: 'مفيش حاجة مستحقة في الـ 7 أيام الجاية.',
+    nMore: (p, w) => `صرفت ${p}% أكتر من ${w}.`, nLess: (p, w) => `صرفت ${p}% أقل من ${w}. برافو!`,
+    nTop: (c, a, p) => `أغلب الفلوس راحت على ${c}: ${a} (${p}%).`, nPeak: (d, a) => `أكتر يوم صرفت فيه: ${d} (${a})`,
+    nNoSpend: n => `${n} يوم من غير مصاريف.`, nBudget: (p, l) => `استخدمت ${p}% من ميزانية الشهر، وباقي ${l} يوم.`,
+    nNone: 'سجّل مصروفاتك وهتظهر ملاحظاتك هنا.',
+    made: 'معمول بـ', download: 'تحميل PDF', share: 'مشاركة', making: 'جاري التجهيز…', fail: 'ما قدرناش نعمل الـ PDF. حاول تاني.',
+    ready: 'تقريرك الأسبوعي جاهز', readyBody: a => `صرفت الأسبوع اللي فات ${a}. افتحه PDF.`, open: 'افتح التقرير',
+  },
+};

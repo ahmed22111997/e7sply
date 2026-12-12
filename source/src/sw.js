@@ -32,7 +32,7 @@ async function checkReminders() {
   const fmt = moneyFmt(st.lang, st.cur || 'AED');
   const fresh = dueReminders(st, recs, c => c, n => fmt.format(n || 0)).filter(r => !seen.has(r.id));
   for (const r of fresh) {
-    await self.registration.showNotification(r.title, { body: r.body, tag: r.id, icon: 'icon-192.png', badge: 'favicon-64.png', lang: st.lang, dir: st.lang === 'ar' ? 'rtl' : 'ltr' });
+    await self.registration.showNotification(r.title, { body: r.body, tag: r.id, data: { url: r.url || './' }, icon: 'icon-192.png', badge: 'favicon-64.png', lang: st.lang, dir: st.lang === 'ar' ? 'rtl' : 'ltr' });
     seen.add(r.id);
   }
   if (fresh.length) await req(db.transaction('kv', 'readwrite').objectStore('kv').put({ k: 'seenRem', v: [...seen].slice(-300) }));
@@ -40,5 +40,6 @@ async function checkReminders() {
 self.addEventListener('periodicsync', e => { if (e.tag === 'sw-reminders') e.waitUntil(checkReminders()); });
 self.addEventListener('notificationclick', e => {
   e.notification.close();
-  e.waitUntil(self.clients.matchAll({ type: 'window', includeUncontrolled: true }).then(ws => ws.length ? ws[0].focus() : self.clients.openWindow('./')));
+  const url = (e.notification.data && e.notification.data.url) || './';
+  e.waitUntil(self.clients.matchAll({ type: 'window', includeUncontrolled: true }).then(ws => ws.length ? (url === './' ? ws[0].focus() : ws[0].navigate(url).then(c => c && c.focus())) : self.clients.openWindow(url)));
 });

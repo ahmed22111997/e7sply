@@ -175,3 +175,7 @@ input[type=checkbox]{width:18px;height:18px;min-height:0;padding:0;accent-color:
 .fxrow{display:flex;align-items:center;gap:10px;width:100%;text-align:start;background:var(--bg);border:1px solid var(--bd);border-radius:14px;padding:11px 14px;color:inherit;font:inherit;cursor:pointer}
 .fxrow.on{border-color:#E0982B;box-shadow:0 0 0 2px rgba(224,152,43,.25)}
 .fxcode{font-weight:700;min-width:42px}.fxname{flex:1;min-width:0;font-size:13px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.fxrow b{font-variant-numeric:tabular-nums}
+
+/* weekly report card */
+.card.weekly{display:flex;align-items:center;gap:12px;flex-wrap:wrap;margin-bottom:14px;background:linear-gradient(135deg,#FFF6E6,var(--card) 70%);border-color:#F2D3A0}
+.dark .card.weekly{background:linear-gradient(135deg,#3A2A10,var(--card) 70%);border-color:#5A4318}

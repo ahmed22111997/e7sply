@@ -2,6 +2,7 @@
 // and budgets at 90% / 100%. Used by the app when it opens and by the service worker's
 // background check. Each reminder has a stable id so it is shown only once.
 import { today, addDays2, inP, curPeriod, sum, pending } from './core.js';
+import { reportRange } from './report.js';
 
 const S = {
   en: {
@@ -9,12 +10,14 @@ const S = {
     late: n => n + (n === 1 ? ' Tabby installment is' : ' Tabby installments are') + ' overdue',
     b90: 'You have used 90% of your budget', b100: 'You are over budget',
     budget: 'Monthly budget', of: 'of',
+    week: 'Your weekly report is ready', weekBody: a => 'Last week you spent ' + a + '. Tap to open it as a PDF.',
   },
   ar: {
     tomorrow: 'قسط تابي مستحق بكرة', today: 'قسط تابي مستحق النهارده',
     late: n => (n === 1 ? 'عندك قسط تابي متأخر' : 'عندك ' + n + ' أقساط تابي متأخرة'),
     b90: 'وصلت لـ 90% من الميزانية', b100: 'تخطيت الميزانية',
     budget: 'الميزانية الشهرية', of: 'من',
+    week: 'تقريرك الأسبوعي جاهز', weekBody: a => 'صرفت الأسبوع اللي فات ' + a + '. دوس عشان تفتحه PDF.',
   },
 };
 
@@ -40,6 +43,9 @@ export function dueReminders(st, records, catName = c => c, money = n => n.toFix
     if (lvl) out.push({ id: 'b' + lvl + ':' + per + ':' + key, title: lvl === 100 ? L.b100 : L.b90, body: name + ': ' + money(spent) + ' ' + L.of + ' ' + money(limit) });
   };
   check('all', L.budget, sum(cur), st.budget);
+  // weekly report: once a week, when last week had expenses
+  const w = reportRange('last', sd, d), wk = (records || []).filter(x => !x.deleted && x.type === 'expense' && x.date >= w.from && x.date <= w.to);
+  if (wk.length) out.push({ id: 'week:' + w.from, title: L.week, body: L.weekBody(money(sum(wk))), url: './?report=1' });
   for (const c of st.cats || []) check(c.n, catName(c.n), sum(cur.filter(x => x.cat === c.n)), c.b);
   return out;
 }
