@@ -29,7 +29,24 @@
 | `ANTHROPIC_API_KEY` | اختياري | لقراءة الفواتير بالذكاء الاصطناعي. من غيره التطبيق بيقرا الفاتورة على الموبايل زي الأول |
 | `TOKEN_SECRET` | اختياري | لو اتغير، كل الأجهزة بتخرج. من غيره بيتحسب من `APP_PASSWORD` و`API_KEY` |
 
-## الدخول
+| `SUPABASE_SERVICE_ROLE_KEY` | للإيميل الشهري | من Supabase ← Project Settings ← API Keys (المفتاح السري). ما يتحطش في الكود ولا يتبعت لحد |
+| `BREVO_API_KEY` | للإيميل الشهري | من Brevo ← SMTP & API ← API Keys (مش الـ SMTP key) |
+| `REPORT_FROM` | للإيميل الشهري | الإيميل المتأكد في Brevo كـ Sender |
+
+الإيميل الشهري بيتبعت لوحده الساعة 9 الصبح بتوقيت الإمارات من يوم 1 لـ 7 في الشهر (`monthly-email` في `netlify.toml`)، 200 إيميل في المرة بحد أقصى. لو المتغيرات التلاتة مش موجودة مش بيعمل حاجة. تقدر تجربه من لوحة المالك ← "ابعتلي نسخة تجربة".
+
+## لوحة المالك
+- شغّل `supabase/schema.sql` كله في Supabase ← SQL Editor بعد أي تحديث (آمن تشغّله أكتر من مرة).
+- خلي حسابك أدمن مرة واحدة:
+  `update public.profiles set is_admin = true where id = (select id from auth.users where email = 'YOUR-EMAIL');`
+- اللوحة بتعرض إيميلات وأرقام بس، ومش بتعرض معاملات أي حد.
+
+## الدخول بجوجل
+1. في Google Cloud Console اعمل OAuth client من نوع Web application، وحط في Authorized redirect URIs: `https://xttlmmpukazdyslmfmea.supabase.co/auth/v1/callback`
+2. في Supabase ← Authentication ← Sign In / Providers ← Google: فعّله وحط الـ Client ID والـ Client Secret.
+3. الزرار بيظهر في التطبيق لوحده أول ما Google يتفعّل.
+
+## الدخول (الطريقة القديمة)
 - الباسورد بيتبعت مرة واحدة، والسيرفر بيرد بتوكن موقّع صالح 30 يوم. الموبايل بيحفظ التوكن بس، مش الباسورد.
 - 5 محاولات غلط من نفس العنوان = قفل 15 دقيقة، وكل محاولة غلط بتستنى ثانية. العدّاد في ذاكرة الـ function، فبيتصفّر لو Netlify شغّل نسخة جديدة منها.
 - تغيير `APP_PASSWORD` بيخرّج كل الأجهزة.

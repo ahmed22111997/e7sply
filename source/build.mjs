@@ -28,7 +28,7 @@ await esbuild.build({
 });
 // Netlify functions: bundled with their dependencies (Anthropic SDK), so Netlify needs no npm install
 await esbuild.build({
-  entryPoints: ['functions/api.mjs', 'functions/invoice.mjs'], bundle: true, platform: 'node', target: 'node18', format: 'cjs',
+  entryPoints: ['functions/api.mjs', 'functions/invoice.mjs', 'functions/monthly-email.mjs', 'functions/report-test.mjs'], bundle: true, platform: 'node', target: 'node18', format: 'cjs',
   outdir: OUT + '/netlify/functions', legalComments: 'none', logLevel: 'warning',
 });
 for (const f of outs) console.log((r.metafile.outputs[f].bytes / 1024).toFixed(1).padStart(8) + ' KB  ' + f);

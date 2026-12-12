@@ -60,3 +60,10 @@ export async function syncCloud({ uid, pending, settings, settingsDirty, cursor 
 }
 
 export const deleteAccount = async () => { const { error } = await sb.rpc('delete_my_account'); if (error) throw error; };
+
+// Sign-in methods switched on in Supabase (Authentication → Sign In / Providers), e.g. { google: true }.
+let provP;
+export const providers = () => provP || (provP = fetch(SUPABASE_URL + '/auth/v1/settings', { headers: { apikey: SUPABASE_KEY } })
+  .then(r => r.json()).then(j => j.external || {}).catch(() => ({})));
+// Google: Supabase sends the person to Google and back to this page with a code (PKCE); the auth client finishes the sign-in.
+export const googleSignIn = () => auth.signInWithOAuth({ provider: 'google', options: { redirectTo: location.origin + '/', queryParams: { prompt: 'select_account' } } });
