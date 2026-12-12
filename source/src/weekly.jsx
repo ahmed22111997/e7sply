@@ -5,6 +5,7 @@ import React, { useState, useMemo, useRef, useEffect } from 'react';
 import { toJpeg } from 'html-to-image';
 import { reportRange, reportData, jpegToPdf } from './report.js';
 import { RS } from './report-strings.js';
+import { locale } from './currency.js';
 
 const ICON = { 'Groceries': 'shopping-cart', 'Fish & Seafood': 'fish', 'Vegetables & Fruits': 'red-apple', 'Restaurants & Takeaway': 'hamburger', 'Transportation': 'automobile', 'Housing': 'house', 'Utilities': 'light-bulb', 'Shopping': 'shopping-bags', 'Healthcare': 'pill', 'Entertainment': 'clapper-board', 'Tabby Installments': 'credit-card', 'Other': 'package' };
 const I = ({ n, s = 28, style }) => <img src={'icons/3d/' + n + '.webp'} width={s} height={s} alt="" style={style} />;
@@ -55,7 +56,7 @@ const CSS = `
 `;
 
 function Sheet({ d, r, L, lang, money, cn, catCol, email, dir }) {
-  const loc = lang + '-AE-u-nu-latn';
+  const loc = locale(lang);
   const df = (s, o) => new Date(s + 'T00:00:00').toLocaleDateString(loc, o);
   const range = df(r.from, { day: 'numeric', month: 'short' }) + ' – ' + df(r.kind === 'last' ? r.to : r.upto, { day: 'numeric', month: 'short', year: 'numeric' });
   const max = Math.max(1, ...d.days.map(x => x.amt));

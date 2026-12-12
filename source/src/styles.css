@@ -179,3 +179,6 @@ input[type=checkbox]{width:18px;height:18px;min-height:0;padding:0;accent-color:
 /* weekly report card */
 .card.weekly{display:flex;align-items:center;gap:12px;flex-wrap:wrap;margin-bottom:14px;background:linear-gradient(135deg,#FFF6E6,var(--card) 70%);border-color:#F2D3A0}
 .dark .card.weekly{background:linear-gradient(135deg,#3A2A10,var(--card) 70%);border-color:#5A4318}
+
+/* long labels in some languages must wrap instead of widening the page */
+.btn{max-width:100%}.row>label.btn{white-space:normal;flex:1 1 auto;text-align:center;overflow-wrap:anywhere}

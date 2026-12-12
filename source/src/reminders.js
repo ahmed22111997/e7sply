@@ -19,11 +19,35 @@ const S = {
     budget: 'الميزانية الشهرية', of: 'من',
     week: 'تقريرك الأسبوعي جاهز', weekBody: a => 'صرفت الأسبوع اللي فات ' + a + '. دوس عشان تفتحه PDF.',
   },
+  ru: {
+    tomorrow: 'Платёж Tabby завтра', today: 'Платёж Tabby сегодня',
+    late: n => (n === 1 ? 'Просрочен 1 платёж Tabby' : 'Просрочено платежей Tabby: ' + n),
+    b90: 'Использовано 90% бюджета', b100: 'Бюджет превышен', budget: 'Бюджет на месяц', of: 'из',
+    week: 'Ваш недельный отчёт готов', weekBody: a => 'На прошлой неделе вы потратили ' + a + '. Нажмите, чтобы открыть PDF.',
+  },
+  hi: {
+    tomorrow: 'Tabby किस्त कल देय है', today: 'Tabby किस्त आज देय है',
+    late: n => (n === 1 ? '1 Tabby किस्त बकाया है' : n + ' Tabby किस्तें बकाया हैं'),
+    b90: 'आपने बजट का 90% इस्तेमाल कर लिया', b100: 'आप बजट से ऊपर हैं', budget: 'महीने का बजट', of: 'में से',
+    week: 'आपकी साप्ताहिक रिपोर्ट तैयार है', weekBody: a => 'पिछले हफ़्ते आपने ' + a + ' खर्च किए। PDF खोलने के लिए टैप करें।',
+  },
+  ml: {
+    tomorrow: 'Tabby തവണ നാളെ അടയ്ക്കണം', today: 'Tabby തവണ ഇന്ന് അടയ്ക്കണം',
+    late: n => n + ' Tabby തവണ കുടിശ്ശിക',
+    b90: 'ബജറ്റിന്റെ 90% ഉപയോഗിച്ചു', b100: 'ബജറ്റ് കവിഞ്ഞു', budget: 'മാസ ബജറ്റ്', of: '/',
+    week: 'ആഴ്ചത്തെ റിപ്പോർട്ട് തയ്യാർ', weekBody: a => 'കഴിഞ്ഞ ആഴ്ച നിങ്ങൾ ' + a + ' ചെലവാക്കി. PDF തുറക്കാൻ ടാപ്പ് ചെയ്യുക.',
+  },
+  tl: {
+    tomorrow: 'May hulog sa Tabby bukas', today: 'May hulog sa Tabby ngayon',
+    late: n => (n === 1 ? 'May 1 hulog sa Tabby na lampas na' : 'May ' + n + ' hulog sa Tabby na lampas na'),
+    b90: 'Nagamit mo na ang 90% ng budget', b100: 'Lumampas ka na sa budget', budget: 'Buwanang budget', of: 'sa',
+    week: 'Handa na ang lingguhang report mo', weekBody: a => 'Noong nakaraang linggo, gumastos ka ng ' + a + '. I-tap para buksan ang PDF.',
+  },
 };
 
 export function dueReminders(st, records, catName = c => c, money = n => n.toFixed(2) + ' AED') {
   if (!st) return [];
-  const L = S[st.lang === 'ar' ? 'ar' : 'en'], d = today(), tmr = addDays2(d, 1), out = [];
+  const L = S[st.lang] || S.en, d = today(), tmr = addDays2(d, 1), out = [];
   const pend = pending(st.plans || []);
   for (const x of pend) {
     if (x.date === tmr || x.date === d) out.push({

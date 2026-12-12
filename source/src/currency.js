@@ -12,13 +12,15 @@ const names = {};
 export function curName(code, lang) {
   const k = lang + code;
   if (!(k in names)) {
-    try { names[k] = new Intl.DisplayNames([lang], { type: 'currency' }).of(code); } catch (e) { names[k] = code; }
+    try { names[k] = new Intl.DisplayNames([intlLang(lang), 'en'], { type: 'currency' }).of(code); } catch (e) { names[k] = code; }
   }
   return names[k] || code;
 }
 
 // Locale for numbers: the app's language, with UAE conventions; Latin digits everywhere.
-export const locale = lang => (lang || 'en') + '-AE-u-nu-latn';
+const INTL = { tl: 'fil' };
+export const intlLang = lang => INTL[lang] || lang || 'en';
+export const locale = lang => intlLang(lang) + '-AE-u-nu-latn';
 
 const fmts = {};
 export function moneyFmt(lang, cur) {
