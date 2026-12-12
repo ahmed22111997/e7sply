@@ -585,7 +585,7 @@ function App(){
   const shareApp=async()=>{const d={title:'SpendWise',text:t('shareText'),url:'https://e7sply.netlify.app/'};
     if(navigator.share){try{await navigator.share(d)}catch(e){}return}
     try{await navigator.clipboard.writeText(d.text+' '+d.url);notify(t('linkCopied'))}catch(e){notify(d.url)}};
-  const wipe=async()=>{await DB.clear();setTx([]);setStRaw(s=>freshSt(s))};
+  const wipe=async()=>{const f=freshSt(stRef.current);await DB.clear();await DB.set('st',f);setTx([]);setStRaw(f)};   // keep language, theme and currency
   /* first sign-in on this device: whose data is here? */
   const adopt=async u=>{if(uidRef.current===u.id)return;uidRef.current=u.id;setUser(u);setAuth(null);setWelcome(false);
     const owner=await DB.get('owner');
