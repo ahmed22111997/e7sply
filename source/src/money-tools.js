@@ -1,5 +1,5 @@
 // Budget rollover, subscription detection and spoken-text cleanup. Pure functions (tested in test/money-tools.test.mjs).
-import { curPeriod, shiftMonth, inP, sum, today } from './core.js';
+import { curPeriod, shiftMonth, inP, sum, today, addDays2 as addDays, daysBetween } from './core.js';
 
 /* ---------- budget rollover ----------
    st.budget is the base monthly budget. With st.rollover on, what was left of last salary
@@ -54,3 +54,72 @@ export function findSubs(records, rules = [], hidden = [], now = today()) {
    Drop the filler words; the parser already ignores currency words. */
 const FILL = /(^|\s)(i|i've|i have|spent|paid|pay|bought|buy|for|on|and|then|today|صرفت|دفعت|اشتريت|جبت|على|في|و|بـ|النهارده|اليوم)(?=\s|$)/gi;
 export const cleanVoice = s => String(s || '').replace(/\s+(and|و)\s+/gi, ', ').replace(FILL, ' ').replace(FILL, ' ').replace(/\s+/g, ' ').replace(/\s+,/g, ',').trim();
+
+/* ---------- wallets ----------
+   st.wallets = [{ id, name, ic, start, since }]: opening balance `start` on date `since`.
+   A transaction belongs to its `wallet`, or to the default wallet when it has none.
+   st.moves = [{ id, from, to, amount, date }] are transfers between wallets. */
+export function walletBalances(st, records) {
+  const ws = st.wallets || [], def = st.defWallet || (ws[0] && ws[0].id), out = {};
+  for (const w of ws) out[w.id] = +w.start || 0;
+  for (const x of records || []) {
+    if (x.deleted || !(x.amount > 0)) continue;
+    const id = x.wallet && out[x.wallet] !== undefined ? x.wallet : def, w = ws.find(v => v.id === id);
+    if (!w || (w.since && x.date < w.since)) continue;
+    out[id] += x.type === 'income' ? +x.amount : -x.amount;
+  }
+  for (const m of st.moves || []) {
+    if (out[m.from] !== undefined) out[m.from] -= +m.amount || 0;
+    if (out[m.to] !== undefined) out[m.to] += +m.amount || 0;
+  }
+  for (const k in out) out[k] = Math.round(out[k] * 100) / 100;
+  return out;
+}
+
+/* ---------- debts ----------
+   st.debts = [{ id, name, dir: 'lent' | 'borrowed', amount, paid, date, due, note, closed }] */
+export const debtLeft = d => Math.max(0, Math.round(((+d.amount || 0) - (+d.paid || 0)) * 100) / 100);
+export function debtSummary(debts) {
+  const open = (debts || []).filter(d => !d.closed && debtLeft(d) > 0);
+  const tot = dir => Math.round(open.filter(d => d.dir === dir).reduce((a, d) => a + debtLeft(d), 0) * 100) / 100;
+  return { lent: tot('lent'), borrowed: tot('borrowed'), open: open.length };
+}
+
+/* ---------- challenges ----------
+   st.challenges = [{ id, kind: 'nospend' | 'nocat' | 'cap', cat, limit, days, start, result }]
+   nospend: no expenses at all; nocat: nothing in one category; cap: spend at most `limit`. */
+export function challengeStatus(ch, records, now = today()) {
+  const end = addDays(ch.start, ch.days - 1);
+  const exp = (records || []).filter(x => !x.deleted && x.type === 'expense' && x.date >= ch.start && x.date <= end && x.date <= now
+    && !(ch.at && x.date === ch.start && (x.createdAt || 0) < ch.at)   // spending recorded before the challenge began does not count
+    && (ch.kind !== 'nocat' || x.cat === ch.cat));
+  const spent = Math.round(sum(exp) * 100) / 100;
+  const broken = ch.kind === 'cap' ? spent > (+ch.limit || 0) : exp.length > 0;
+  const day = Math.min(ch.days, Math.max(0, daysBetween(ch.start, now) + 1));
+  const state = broken ? 'lost' : now > end ? 'won' : 'active';
+  return { state, day, days: ch.days, spent, end };
+}
+// Days in a row, ending today, without any expense (counted only from the first record).
+export function noSpendStreak(records, now = today()) {
+  const days = new Set(), all = (records || []).filter(x => !x.deleted);
+  if (!all.length) return 0;
+  const first = all.reduce((a, x) => (x.date < a ? x.date : a), now);
+  for (const x of all) if (x.type === 'expense') days.add(x.date);
+  let n = 0, d = now;
+  while (d >= first && !days.has(d) && n < 366) { n++; d = addDays(d, -1); }
+  return n;
+}
+
+/* ---------- goal funding ----------
+   With st.autoGoal set, what was left of last salary period's budget goes into that goal,
+   once per period (st.funded = { p, a }). Like the rollover (and never together with it). */
+export function goalFund(st, records, per) {
+  const b = base(st), sd = st.startDay || 1;
+  per = per || curPeriod(sd);
+  if (!st.autoGoal || st.rollover || !(b > 0) || (st.funded && st.funded.p === per)) return null;
+  if (!(st.goals || []).some(g => g.id === st.autoGoal)) return null;
+  const prev = shiftMonth(per, -1);
+  const exp = (records || []).filter(x => !x.deleted && x.type === 'expense' && inP(x.date, prev, sd));
+  if (!exp.length) return { p: per, a: 0 };
+  return { p: per, a: Math.round(Math.max(0, b - sum(exp)) * 100) / 100 };
+}

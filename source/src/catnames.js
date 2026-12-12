@@ -1,0 +1,2 @@
+// Arabic names of the built-in categories (the app keeps its own copy in app.jsx).
+export const CAT_AR = {'Groceries':'بقالة','Fish & Seafood':'أسماك ومأكولات بحرية','Vegetables & Fruits':'خضار وفواكه','Restaurants & Takeaway':'مطاعم وطلبات خارجية','Transportation':'مواصلات','Housing':'سكن','Utilities':'فواتير وخدمات','Shopping':'تسوق','Healthcare':'صحة','Entertainment':'ترفيه','Tabby Installments':'أقساط تابي','Other':'أخرى'};

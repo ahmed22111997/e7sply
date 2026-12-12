@@ -23,3 +23,7 @@
   for = "/icons/*"
   [headers.values]
     Cache-Control = "public, max-age=604800"
+
+# Monthly summary emails: 05:00 UTC (09:00 UAE) on the 1st–7th. Does nothing until the env vars are set.
+[functions."monthly-email"]
+  schedule = "0 5 1-7 * *"

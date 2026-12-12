@@ -45,3 +45,16 @@ test('monthly notes from the user\'s numbers', () => {
 test('no notes for an empty month', () => {
   assert.deepEqual(insights({ records: [], month: curPeriod(1) }), []);
 });
+
+test('debt reminders: tomorrow, today, overdue; not for settled ones', () => {
+  const d = today(), tmr = addDays2(d, 1), yday = addDays2(d, -1);
+  const st = { lang: 'en', cats: [], debts: [
+    { id: 'a', dir: 'lent', name: 'Ali', amount: 200, paid: 50, due: tmr },
+    { id: 'b', dir: 'borrowed', name: 'Sara', amount: 100, paid: 0, due: d },
+    { id: 'c', dir: 'lent', name: 'Omar', amount: 80, paid: 0, due: yday },
+    { id: 'e', dir: 'lent', name: 'Done', amount: 80, paid: 80, due: d, closed: true },
+  ] };
+  const r = dueReminders(st, [], c => c, n => n + ' AED').filter(x => x.id.startsWith('debt:'));
+  assert.deepEqual(r.map(x => x.id.split(':').slice(1, 3).join(':')), ['a:t', 'b:d', 'c:l']);
+  assert.match(r[0].body, /Ali — 150 AED \(owes you\)/);
+});

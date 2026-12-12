@@ -205,3 +205,46 @@ input[type=checkbox]{width:18px;height:18px;min-height:0;padding:0;accent-color:
 .tour-b h4{margin:2px 0 4px;font-size:16px}.tour-b p{margin:0;color:var(--mut);font-size:14px;line-height:1.6}
 .tour-b .trow{display:flex;align-items:center;gap:6px;margin-top:14px;flex-wrap:wrap}
 .tour-b .dots{display:flex;gap:4px}.tour-b .dots i{width:6px;height:6px;border-radius:3px;background:var(--bd);transition:width .2s}.tour-b .dots i.on{width:18px;background:var(--ac)}
+/* ---- debts, wallets, challenges, lock, owner panel ---- */
+.seg{display:flex;gap:4px;padding:4px;background:var(--bg);border:1px solid var(--bd);border-radius:12px;flex-wrap:wrap}
+.seg button{flex:1;min-height:36px;border:0;border-radius:9px;background:none;color:var(--mut);font:inherit;font-weight:600;cursor:pointer;padding:6px 10px;white-space:nowrap}
+.seg button.on{background:var(--card);color:var(--tx);box-shadow:var(--sh)}
+.pill{display:inline-flex;align-items:center;gap:4px;padding:4px 10px;border-radius:99px;font-size:12.5px;font-weight:600;background:var(--bg);color:var(--mut);border:1px solid var(--bd)}
+.pill.ok{background:rgba(30,158,115,.12);color:var(--ok);border-color:transparent}.pill.w{background:rgba(224,152,43,.14);color:#9A6210;border-color:transparent}.pill.b{background:rgba(214,69,80,.12);color:var(--bad);border-color:transparent}
+.dark .pill.w{color:#F6CD8A}
+.amt.lent{color:var(--ok)}.amt.borrowed{color:var(--bad)}
+.debt{border-inline-start:4px solid var(--ok)}.debt.borrowed{border-inline-start-color:var(--bad)}
+.wallet .wbal{display:block;font-size:24px;margin:10px 0 2px;font-variant-numeric:tabular-nums}
+.mrow{align-items:center;padding:8px 0;border-top:1px solid var(--bd)}
+.icpick{display:flex;flex-wrap:wrap;gap:6px}.icpick button,.colpick button{border:2px solid transparent;background:var(--bg);border-radius:12px;padding:5px;cursor:pointer;line-height:0}
+.icpick button.on{border-color:var(--ac);background:rgba(224,152,43,.12)}.icpick.big{max-height:240px;overflow:auto}
+.colpick{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}.colpick button{width:34px;height:34px;border-radius:50%;padding:0}.colpick button.on{border-color:var(--tx);box-shadow:0 0 0 2px var(--card) inset}
+.catbtn{background:none;border:0;padding:4px;border-radius:10px;color:inherit;font:inherit;cursor:pointer;text-align:start}.catbtn:hover{background:var(--bg)}
+.cdot{width:10px;height:10px;border-radius:50%;flex:0 0 auto}
+.chal.won{border-color:rgba(30,158,115,.4)}.chal.lost{opacity:.75}
+.streaks{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:10px;margin-bottom:14px}
+.streak{display:flex;align-items:center;gap:12px;text-align:start;font:inherit;color:inherit;width:100%;cursor:default}button.streak{cursor:pointer}
+.streak b{display:block}.streak small{display:block;font-size:12.5px}.streak .bar{margin:6px 0 4px}small.bad{color:var(--bad);border:0}
+.lock{position:fixed;inset:0;z-index:60;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;padding:24px;background:radial-gradient(circle at 50% 20%,#1B2E66,#0B1430);color:#fff;text-align:center}
+.lock h2{margin:6px 0 0}.lock .mut{color:#AFC0E6;min-height:1.4em}.lock .linkbtn{color:#AFC0E6}
+.lock .btn.sec{background:rgba(255,255,255,.08);color:#fff;border-color:rgba(255,255,255,.2)}
+.pinpad{display:flex;flex-direction:column;align-items:center;gap:18px;margin:6px 0}
+.pinpad .dots{display:flex;gap:14px}.pinpad .dots i{width:14px;height:14px;border-radius:50%;border:2px solid currentColor;opacity:.6}.pinpad .dots i.on{background:var(--ac);border-color:var(--ac);opacity:1}
+.pinpad .keys{display:grid;grid-template-columns:repeat(3,72px);gap:12px}
+.pinpad .keys button{height:64px;border-radius:50%;border:1px solid rgba(128,140,170,.35);background:rgba(128,140,170,.12);color:inherit;font:inherit;font-size:24px;font-weight:600;cursor:pointer;display:grid;place-items:center}
+.pinpad .keys button:active{transform:scale(.94)}.pinpad .keys button:disabled{opacity:.35}
+.modal .pinpad{color:var(--tx)}
+.google{gap:10px}.orline{display:flex;align-items:center;gap:10px;margin:12px 0 4px;color:var(--mut);font-size:13px}.orline::before,.orline::after{content:'';flex:1;height:1px;background:var(--bd)}
+.kpis{grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:10px}.kpis .kpi{padding:14px}.warnk{border-color:rgba(214,69,80,.45)}.warnk b{color:var(--bad)}
+.brow{display:grid;grid-template-columns:minmax(70px,auto) 1fr auto;align-items:center;gap:10px;margin:7px 0;font-size:14px}.brow .bar{height:8px}
+.search{display:flex;align-items:center;gap:8px;flex:1;border:1px solid var(--bd);border-radius:12px;padding:0 10px;background:var(--card)}.search input{border:0;background:none;box-shadow:none;padding-inline:0}
+.utable{width:100%;border-collapse:collapse;font-size:13.5px}.utable th{text-align:start;color:var(--mut);font-weight:600;padding:8px 6px;border-bottom:1px solid var(--bd);white-space:nowrap}.utable td{padding:8px 6px;border-bottom:1px solid var(--bd);vertical-align:middle;white-space:nowrap}
+.tag{display:inline-block;margin-inline-start:6px;padding:1px 7px;border-radius:99px;font-size:11px;font-weight:700;background:var(--bg);color:var(--mut);border:1px solid var(--bd)}
+.tag.bug{background:rgba(214,69,80,.12);color:var(--bad);border-color:transparent;margin:0}.tag.idea{background:rgba(30,158,115,.12);color:var(--ok);border-color:transparent;margin:0}.tag.other{margin:0}
+.fbrow{padding:10px 0;border-top:1px solid var(--bd)}.fbrow.done{opacity:.55}
+.btn.icon{min-height:34px;padding:6px 9px}
+.errrow{border-top:1px solid var(--bd);padding:8px 0}.errrow summary{cursor:pointer;overflow-wrap:anywhere}.errrow pre{white-space:pre-wrap;font-size:11.5px;max-height:220px;overflow:auto;background:var(--bg);padding:8px;border-radius:10px}
+.spin{animation:spin 1s linear infinite}@keyframes spin{to{transform:rotate(360deg)}}
+.pinpad .keys,.pinpad .dots{direction:ltr}
+.lock{justify-content:flex-start;overflow:auto}.lock>:first-child{margin-top:auto}.lock>:last-child{margin-bottom:auto}
+@media (max-height:700px){.pinpad{gap:12px}.pinpad .keys{grid-template-columns:repeat(3,62px);gap:10px}.pinpad .keys button{height:54px;font-size:21px}.lock img{width:56px;height:56px}}
