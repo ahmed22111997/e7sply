@@ -166,3 +166,32 @@ input[type=checkbox]{width:18px;height:18px;min-height:0;padding:0;accent-color:
 .wl-install .mut{color:#B9C4E4}
 .steps{padding-inline-start:20px;line-height:1.9;margin:6px 0 10px}
 .kbd{display:inline-flex;align-items:center;justify-content:center;width:28px;height:26px;border:1px solid var(--bd);border-radius:7px;vertical-align:middle;color:var(--ac2,var(--ac))}
+
+/* exchange rates */
+.fxpair{display:flex;gap:8px;align-items:center;margin-top:10px}.fxpair select{flex:1;min-width:0}
+.fxres{margin-top:14px;border-radius:18px;padding:16px 18px;color:#fff;background:linear-gradient(135deg,#1B2E66 0%,#0E1B3D 65%,#3A2A10 150%);box-shadow:0 10px 24px rgba(14,27,61,.18)}
+.fxres small{color:#B9C4E4;display:block}.fxres b{display:block;font-size:30px;letter-spacing:-.5px;margin:2px 0 4px}.fxres span{color:#F6C46B;font-size:13px}
+.fxlist{display:grid;gap:8px}
+.fxrow{display:flex;align-items:center;gap:10px;width:100%;text-align:start;background:var(--bg);border:1px solid var(--bd);border-radius:14px;padding:11px 14px;color:inherit;font:inherit;cursor:pointer}
+.fxrow.on{border-color:#E0982B;box-shadow:0 0 0 2px rgba(224,152,43,.25)}
+.fxcode{font-weight:700;min-width:42px}.fxname{flex:1;min-width:0;font-size:13px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.fxrow b{font-variant-numeric:tabular-nums}
+
+/* weekly report card */
+.card.weekly{display:flex;align-items:center;gap:12px;flex-wrap:wrap;margin-bottom:14px;background:linear-gradient(135deg,#FFF6E6,var(--card) 70%);border-color:#F2D3A0}
+.dark .card.weekly{background:linear-gradient(135deg,#3A2A10,var(--card) 70%);border-color:#5A4318}
+
+/* long labels in some languages must wrap instead of widening the page */
+.btn{max-width:100%}.row>label.btn{white-space:normal;flex:1 1 auto;text-align:center;overflow-wrap:anywhere}
+
+/* admin numbers */
+.astats{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}
+.astats div{background:var(--bg);border:1px solid var(--bd);border-radius:14px;padding:10px 12px}
+.astats b{display:block;font-size:22px}.astats small{color:var(--mut);font-size:12px}
+
+/* voice button while listening */
+.btn.rec{background:#E5484D;color:#fff;border-color:#E5484D;animation:recp 1.2s ease-in-out infinite}
+@keyframes recp{50%{box-shadow:0 0 0 6px rgba(229,72,77,.18)}}
+/* detected subscriptions */
+.card.subs{display:block}
+.subrow{display:flex;align-items:center;gap:10px;padding:10px 0;border-top:1px solid var(--bd);margin-top:10px;flex-wrap:wrap}
+.subrow .btn{flex:0 0 auto}
