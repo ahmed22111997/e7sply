@@ -7,10 +7,23 @@ const C = CACHE_NAME; // replaced at build time with a name per deploy
 
 self.addEventListener('install', () => self.skipWaiting());
 self.addEventListener('activate', e => e.waitUntil(
-  caches.keys().then(ks => Promise.all(ks.filter(k => k !== C).map(k => caches.delete(k)))).then(() => self.clients.claim())
+  caches.keys().then(ks => Promise.all(ks.filter(k => k !== C && k !== 'sw-share').map(k => caches.delete(k)))).then(() => self.clients.claim())
 ));
 self.addEventListener('fetch', e => {
   const u = new URL(e.request.url);
+  // "Share to SpendWise" from WhatsApp / the gallery: keep the file, then open the app, which reads it
+  if (e.request.method === 'POST' && u.origin === self.location.origin && u.pathname.endsWith('/share-target')) {
+    e.respondWith((async () => {
+      try {
+        const fd = await e.request.formData(), c = await caches.open('sw-share');
+        const f = fd.get('file'), txt = [fd.get('title'), fd.get('text'), fd.get('url')].filter(Boolean).join(' ');
+        if (f && f.size) await c.put('/shared-file', new Response(f, { headers: { 'content-type': f.type || 'application/octet-stream', 'x-name': encodeURIComponent(f.name || 'shared') } }));
+        else if (txt) await c.put('/shared-text', new Response(txt));
+      } catch (x) {}
+      return Response.redirect('./?shared=1', 303);
+    })());
+    return;
+  }
   // Only this site's own files. Account data (Supabase, another origin) is never cached here.
   if (e.request.method !== 'GET' || u.origin !== self.location.origin || u.pathname.startsWith('/.netlify/')) return;
   e.respondWith(

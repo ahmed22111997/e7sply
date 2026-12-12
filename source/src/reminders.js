@@ -3,6 +3,7 @@
 // background check. Each reminder has a stable id so it is shown only once.
 import { today, addDays2, inP, curPeriod, sum, pending } from './core.js';
 import { reportRange } from './report.js';
+import { effBudget } from './money-tools.js';
 
 const S = {
   en: {
@@ -66,7 +67,7 @@ export function dueReminders(st, records, catName = c => c, money = n => n.toFix
     const p = spent / limit * 100, lvl = p >= 100 ? 100 : p >= 90 ? 90 : 0;
     if (lvl) out.push({ id: 'b' + lvl + ':' + per + ':' + key, title: lvl === 100 ? L.b100 : L.b90, body: name + ': ' + money(spent) + ' ' + L.of + ' ' + money(limit) });
   };
-  check('all', L.budget, sum(cur), st.budget);
+  check('all', L.budget, sum(cur), effBudget(st, per));
   // weekly report: once a week, when last week had expenses
   const w = reportRange('last', sd, d), wk = (records || []).filter(x => !x.deleted && x.type === 'expense' && x.date >= w.from && x.date <= w.to);
   if (wk.length) out.push({ id: 'week:' + w.from, title: L.week, body: L.weekBody(money(sum(wk))), url: './?report=1' });

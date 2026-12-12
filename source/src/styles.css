@@ -187,3 +187,11 @@ input[type=checkbox]{width:18px;height:18px;min-height:0;padding:0;accent-color:
 .astats{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}
 .astats div{background:var(--bg);border:1px solid var(--bd);border-radius:14px;padding:10px 12px}
 .astats b{display:block;font-size:22px}.astats small{color:var(--mut);font-size:12px}
+
+/* voice button while listening */
+.btn.rec{background:#E5484D;color:#fff;border-color:#E5484D;animation:recp 1.2s ease-in-out infinite}
+@keyframes recp{50%{box-shadow:0 0 0 6px rgba(229,72,77,.18)}}
+/* detected subscriptions */
+.card.subs{display:block}
+.subrow{display:flex;align-items:center;gap:10px;padding:10px 0;border-top:1px solid var(--bd);margin-top:10px;flex-wrap:wrap}
+.subrow .btn{flex:0 0 auto}

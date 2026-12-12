@@ -1,5 +1,6 @@
 // Weekly / monthly report: the numbers (pure, tested) and a tiny one-page PDF writer.
 import { today, addDays2, daysBetween, sum, pStart, pEnd, curPeriod, shiftMonth, pending, recDate } from './core.js';
+import { effBudget } from './money-tools.js';
 
 const dow = d => new Date(d + 'T00:00:00').getDay();          // 0 = Sunday
 const monday = d => addDays2(d, -((dow(d) + 6) % 7));
@@ -35,10 +36,11 @@ export function reportData(records, r, st = {}, now = today()) {
 
   // the salary period the report ends in, against the monthly budget
   let budget = null;
-  if (st.budget > 0) {
-    const sd = st.startDay || 1, m = curPeriod(sd), from = pStart(m, sd), to = pEnd(m, sd);
+  const sd0 = st.startDay || 1, lim = effBudget(st, curPeriod(sd0));
+  if (lim > 0) {
+    const sd = sd0, m = curPeriod(sd), from = pStart(m, sd), to = pEnd(m, sd);
     const spent = sum(live.filter(x => x.type === 'expense' && between(x, from, to)));
-    budget = { spent, limit: st.budget, pct: spent / st.budget * 100, left: Math.max(0, daysBetween(now, to)) };
+    budget = { spent, limit: lim, pct: spent / lim * 100, left: Math.max(0, daysBetween(now, to)) };
   }
 
   // next 7 days: Tabby installments and recurring payments
