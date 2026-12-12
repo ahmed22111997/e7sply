@@ -2,6 +2,7 @@
 export default {
   cats: { 'Groceries': 'പലചരക്ക്', 'Fish & Seafood': 'മീനും കടൽവിഭവങ്ങളും', 'Vegetables & Fruits': 'പച്ചക്കറിയും പഴങ്ങളും', 'Restaurants & Takeaway': 'ഹോട്ടലും ടേക്ക്‌അവേയും', 'Transportation': 'യാത്ര', 'Housing': 'താമസം', 'Utilities': 'ബില്ലുകൾ', 'Shopping': 'ഷോപ്പിംഗ്', 'Healthcare': 'ആരോഗ്യം', 'Entertainment': 'വിനോദം', 'Tabby Installments': 'Tabby തവണകൾ', 'Other': 'മറ്റുള്ളവ' },
   ui: {
+    shareApp:"ആപ്പ് ഷെയർ ചെയ്യുക",shareText:"ഞാൻ SpendWise-ൽ ചെലവുകൾ രേഖപ്പെടുത്തുന്നു. സൗജന്യം, 6 ഭാഷകളിൽ:",linkCopied:"ലിങ്ക് കോപ്പി ചെയ്തു.",admin:"ആപ്പ് കണക്കുകൾ (നിങ്ങൾക്ക് മാത്രം)",adminHint:"സജീവം = ആ കാലയളവിൽ എന്തെങ്കിലും സിങ്ക് ചെയ്തു.",a_users:"അക്കൗണ്ടുകൾ",a_new7:"ഈ ആഴ്ച പുതിയത്",a_new30:"ഈ മാസം പുതിയത്",a_active7:"ഈ ആഴ്ച സജീവം",a_active30:"ഈ മാസം സജീവം",a_tx:"സേവ് ചെയ്ത എൻട്രികൾ",backupTitle:"മാസ ബാക്കപ്പ്",backupBody:"ഡാറ്റയുടെ ഒരു കോപ്പി ഈ ഫോണിൽ സേവ് ചെയ്യുക. ഒരു സെക്കൻഡ് മതി.",backupBtn:"ബാക്കപ്പ് സേവ്",
     p_Cash: 'പണം', p_Card: 'കാർഡ്', p_Tabby: 'Tabby', 'p_Bank transfer': 'ബാങ്ക് ട്രാൻസ്ഫർ', p_Other: 'മറ്റുള്ളവ',
     pdfReport: 'PDF റിപ്പോർട്ട്', repReady: 'നിങ്ങളുടെ ആഴ്ചത്തെ റിപ്പോർട്ട് തയ്യാർ', repReadyBody: 'കഴിഞ്ഞ ആഴ്ച നിങ്ങൾ {a} ചെലവാക്കി. PDF ആയി കാണുക.', openReport: 'തുറക്കുക', hideIt: 'മറയ്ക്കുക',
     fx: 'വിനിമയ നിരക്കുകൾ', fxSub: 'പണം അയയ്ക്കാനും വിദേശത്ത് ചെലവാക്കാനും പുതിയ നിരക്കുകൾ', currency: 'പ്രധാന കറൻസി', curNote: 'കറൻസി മാറ്റിയാൽ മുമ്പ് സേവ് ചെയ്ത തുകകൾ മാറില്ല.',

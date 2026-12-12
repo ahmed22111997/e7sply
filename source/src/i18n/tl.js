@@ -2,6 +2,7 @@
 export default {
   cats: { 'Groceries': 'Grocery', 'Fish & Seafood': 'Isda at seafood', 'Vegetables & Fruits': 'Gulay at prutas', 'Restaurants & Takeaway': 'Kainan at takeaway', 'Transportation': 'Pamasahe at transport', 'Housing': 'Upa at bahay', 'Utilities': 'Bills at utilities', 'Shopping': 'Shopping', 'Healthcare': 'Kalusugan', 'Entertainment': 'Libangan', 'Tabby Installments': 'Hulugan sa Tabby', 'Other': 'Iba pa' },
   ui: {
+    shareApp:"I-share ang app",shareText:"Sinusubaybayan ko ang gastos ko sa SpendWise. Libre at may 6 na wika:",linkCopied:"Nakopya ang link.",admin:"Mga numero ng app (ikaw lang ang nakakakita)",adminHint:"Aktibo = may na-sync sa panahong iyon.",a_users:"Mga account",a_new7:"Bago ngayong linggo",a_new30:"Bago ngayong buwan",a_active7:"Aktibo ngayong linggo",a_active30:"Aktibo ngayong buwan",a_tx:"Mga na-save na entry",backupTitle:"Buwanang backup",backupBody:"Mag-save ng kopya ng data mo sa phone na ito. Isang segundo lang.",backupBtn:"I-save ang backup",
     p_Cash: 'Cash', p_Card: 'Card', p_Tabby: 'Tabby', 'p_Bank transfer': 'Bank transfer', p_Other: 'Iba pa',
     pdfReport: 'PDF report', repReady: 'Handa na ang lingguhang report mo', repReadyBody: 'Noong nakaraang linggo, gumastos ka ng {a}. Tingnan bilang PDF.', openReport: 'Buksan', hideIt: 'Itago',
     fx: 'Palitan ng pera', fxSub: 'Bagong rates para sa padala o gastos sa abroad', currency: 'Pangunahing currency', curNote: 'Hindi nito kino-convert ang mga halagang na-save mo na.',

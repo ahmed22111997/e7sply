@@ -110,3 +110,26 @@ grant execute on function public.delete_my_account() to authenticated;
 -- the other functions are only used by triggers
 revoke all on function public.handle_new_user() from public, anon, authenticated;
 revoke all on function public.limit_transactions() from public, anon, authenticated;
+
+-- ---------- admin numbers (added Dec 2026) ----------
+-- Only accounts with is_admin = true get numbers back; everyone else gets null.
+-- Make yourself admin once, in the SQL editor (put your own email):
+--   update public.profiles set is_admin = true where id = (select id from auth.users where email = 'YOUR-EMAIL');
+alter table public.profiles add column if not exists is_admin boolean not null default false;
+create or replace function public.admin_stats() returns json
+language plpgsql security definer set search_path = public as $$
+begin
+  if not exists (select 1 from public.profiles where id = auth.uid() and is_admin) then
+    return null;
+  end if;
+  return json_build_object(
+    'users',    (select count(*) from auth.users),
+    'new7',     (select count(*) from auth.users where created_at > now() - interval '7 days'),
+    'new30',    (select count(*) from auth.users where created_at > now() - interval '30 days'),
+    'active7',  (select count(distinct user_id) from public.transactions where server_at > now() - interval '7 days'),
+    'active30', (select count(distinct user_id) from public.transactions where server_at > now() - interval '30 days'),
+    'tx',       (select count(*) from public.transactions where not deleted)
+  );
+end $$;
+revoke all on function public.admin_stats() from public, anon;
+grant execute on function public.admin_stats() to authenticated;

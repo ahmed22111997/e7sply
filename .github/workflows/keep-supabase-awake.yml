@@ -1,0 +1,16 @@
+# Supabase pauses free projects after a week without requests. This pings it every 2 days.
+# The key is the public "publishable" key that is already in the app's code, not a secret.
+name: Keep Supabase awake
+on:
+  schedule:
+    - cron: '23 5 */2 * *'
+  workflow_dispatch:
+jobs:
+  ping:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Ping the database
+        run: |
+          curl -fsS -o /dev/null -w "HTTP %{http_code}\n" \
+            -H "apikey: sb_publishable_Mzq1H96VdmNOk7kQqNxRfA_3sfIAumo" \
+            "https://xttlmmpukazdyslmfmea.supabase.co/rest/v1/profiles?select=id&limit=1"
