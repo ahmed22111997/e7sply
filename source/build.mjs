@@ -1,3 +1,4 @@
+import path from 'node:path';
 // Output goes to ../files, the folder Netlify publishes (keeps netlify/functions, netlify.toml and Code.gs there untouched).
 // Build: precompiles JSX once (no Babel in the browser), bundles React + Chart.js + icons, hashes file names.
 import * as esbuild from 'esbuild';
@@ -26,9 +27,14 @@ await esbuild.build({
   entryPoints: ['src/sw.js'], bundle: true, minify: true, format: 'iife', target: ['es2019'], outfile: OUT + '/sw.js',
   define: { CACHE_NAME: JSON.stringify('spendwise-' + basename(js).replace(/^app-|\.js$/g, '')) }, legalComments: 'none', logLevel: 'warning',
 });
+// unicode-properties (used by pdfkit's font shaping) reads data.trie from disk next to its own file in Node,
+// which a bundled function does not have; its browser loader has the same data built in, so use that one.
+const embedUnicodeData = { name: 'embed-unicode-data', setup(b) {
+  b.onResolve({ filter: /^#binary-trie$/ }, a => ({ path: path.join(path.dirname(a.importer), 'binaryTrie.browser.js') }));
+} };
 // Netlify functions: bundled with their dependencies (Anthropic SDK), so Netlify needs no npm install
 await esbuild.build({
   entryPoints: ['functions/api.mjs', 'functions/invoice.mjs', 'functions/monthly-email.mjs', 'functions/report-test.mjs'], bundle: true, platform: 'node', target: 'node18', format: 'cjs',
-  outdir: OUT + '/netlify/functions', legalComments: 'none', logLevel: 'warning',
+  outdir: OUT + '/netlify/functions', legalComments: 'none', logLevel: 'warning', loader: { '.ttf': 'binary', '.png': 'binary' }, plugins: [embedUnicodeData],
 });
 for (const f of outs) console.log((r.metafile.outputs[f].bytes / 1024).toFixed(1).padStart(8) + ' KB  ' + f);

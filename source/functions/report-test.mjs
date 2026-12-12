@@ -1,5 +1,5 @@
 // Owner panel → "Send me a test": sends the signed-in admin their own summary for last month.
-import { rpc, lastMonth, buildEmail, sendEmail, missingEnv, SUPABASE_URL } from './report-email.mjs';
+import { rpc, lastMonth, buildMail, fetchRows, sendEmail, missingEnv, SUPABASE_URL } from './report-email.mjs';
 
 const json = (o, s = 200) => ({ statusCode: s, headers: { 'Content-Type': 'application/json', 'Cache-Control': 'no-store' }, body: JSON.stringify(o) });
 
@@ -19,7 +19,8 @@ export const handler = async (event) => {
   try {
     const mon = lastMonth(), rows = await rpc('report_batch', { mon, lim: 1, only_user: user.id });
     if (!rows.length) return json({ error: 'no settings saved for this account yet' }, 404);
-    await sendEmail(rows[0].email, buildEmail(rows[0], mon));
+    rows[0].rows = await fetchRows(user.id, mon);
+    await sendEmail(rows[0].email, await buildMail(rows[0], mon));
     return json({ ok: true, to: rows[0].email, month: mon });
   } catch (e) { return json({ error: e.message }, 502); }
 };
