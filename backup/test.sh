@@ -45,7 +45,9 @@ fails 'a project with accounts' bash "$HERE/restore.sh" "$F"
 rows() { pg pg_dump "$(u "$1")" --data-only -t 'public.*' -t auth.users -t auth.identities | grep -vE '^\\(un)?restrict ' | sort; }
 rows src > "$WORK/a"; rows dst > "$WORK/z"
 [ "$(wc -l < "$WORK/a")" -gt 1000 ] || { echo 'FAIL: too few rows compared'; exit 1; }
-diff "$WORK/a" "$WORK/z" && echo 'ok: every row came back identical'
+diff "$WORK/a" "$WORK/z" || { echo '::error::FAIL: the restored rows differ'; exit 1; }
+echo "::notice::every row came back identical ($(wc -l < "$WORK/a") lines compared)"
 # new rows and new accounts still work afterwards
 sql dst -c "insert into auth.users (id, email) values (gen_random_uuid(), 'new@example.test')" -c "insert into public.feedback (message) values ('third idea')"
-[ "$(sql dst -c 'select count(*) from public.profiles')" = 21 ] && echo 'ok: sign-up works after a restore'
+[ "$(sql dst -c 'select count(*) from public.profiles')" = 21 ] || { echo '::error::FAIL: sign-up after a restore'; exit 1; }
+echo '::notice::sign-up works after a restore'
