@@ -1,0 +1,16 @@
+# Checks that a backup can really be restored, with made-up data. Runs when the scripts or the tables change.
+# The real backups run in a separate PRIVATE repository (see backup/README.md): files saved here would be public.
+name: Backup test
+on:
+  push:
+    paths: ['backup/**', 'supabase/schema.sql', '.github/workflows/backup-test.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - run: bash backup/test.sh
