@@ -273,3 +273,18 @@ aside>*{flex:0 0 auto}
   .chartbox{height:280px}
 }
 .wl-top select{background:rgba(255,255,255,.1);color:#fff;border-color:rgba(255,255,255,.25)}.wl-top select option{background:#fff;color:#14213D}
+
+/* transactions on a phone: name + date on one side, amount + buttons on the other, no sideways scrolling */
+@media(max-width:560px){
+  .txlist,.txlist thead,.txlist tbody{display:block}
+  .txlist thead tr{display:flex}.txlist thead th:not(:first-child){display:none}
+  .txlist tbody tr{display:grid;grid-template-columns:30px minmax(0,1fr) auto;column-gap:8px;align-items:center;padding:8px 0;border-bottom:1px solid var(--bd)}
+  .txlist tbody tr:last-child{border-bottom:0}
+  .txlist tbody td{border:0;padding:2px 0}
+  .txlist td:nth-child(1){grid-area:1/1/3/2}
+  .txlist td:nth-child(2){grid-area:2/2;font-size:12.5px}
+  .txlist td:nth-child(3){grid-area:1/2;overflow-wrap:anywhere}
+  .txlist td:nth-child(5){grid-area:1/3;text-align:end}
+  .txlist td:nth-child(6){grid-area:2/3;text-align:end}
+}
+.txlist td:nth-child(3){overflow-wrap:anywhere;min-width:110px}
