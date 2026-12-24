@@ -14,7 +14,9 @@ const r = await esbuild.build({
   legalComments: 'none', logLevel: 'warning',
 });
 const outs = Object.keys(r.metafile.outputs);
-const js = outs.find(f => r.metafile.outputs[f].entryPoint), css = outs.find(f => f.endsWith('.css'));
+// lazily loaded pages are entry points too, so match the app itself by name
+const js = outs.find(f => r.metafile.outputs[f].entryPoint === 'src/app.jsx'), css = outs.find(f => f.endsWith('.css'));
+if (!js || !css) throw new Error('main app bundle not found');
 const rel = f => f.replace(/^\.\.\/files\//, '');
 // preload the Arabic + Latin 400/600 subsets, the ones the first screen needs
 const fonts = outs.filter(f => /ibm-plex-sans-arabic-(arabic|latin)-(400|600)-normal-.*\.woff2$/.test(f));
