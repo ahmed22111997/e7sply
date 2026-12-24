@@ -3,9 +3,9 @@
 // script cannot load, requests go out without one, so nobody is locked out by this file alone.
 import React, { useEffect, useRef, useImperativeHandle, forwardRef } from 'react';
 
-const SITE_KEY = '';   // public site key from Cloudflare → Turnstile. Empty = off.
+const SITE_KEY = '0x4AAAAAAHACoktZMnr4ANWW';   // public site key from Cloudflare → Turnstile. Empty = off.
 const TEST_KEY = '1x00000000000000000000AA';   // Cloudflare's published "always passes" key, for local testing
-const KEY = SITE_KEY || (location.hostname === 'localhost' ? TEST_KEY : '');
+const KEY = location.hostname === 'localhost' ? TEST_KEY : SITE_KEY;   // the real key works only on the hostnames listed in Cloudflare
 const LANGS = ['ar', 'en', 'ru', 'hi', 'tl'];   // the app's languages that Turnstile has too
 
 let scriptP;
