@@ -1,0 +1,25 @@
+# Copy this file to .github/workflows/restore.yml in your PRIVATE backup repository. Runs only by hand.
+name: Restore into a new project
+on:
+  workflow_dispatch:
+    inputs:
+      run_id:
+        description: 'Number at the end of the address of the backup run (…/actions/runs/NUMBER)'
+        required: true
+permissions:
+  contents: read
+  actions: read
+jobs:
+  restore:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+        with: { repository: ahmed22111997/e7sply, ref: main, persist-credentials: false }
+      - uses: actions/download-artifact@v4
+        with: { name: spendwise-backup, path: in, run-id: '${{ inputs.run_id }}', github-token: '${{ github.token }}' }
+      - run: bash backup/restore.sh in/*.gpg
+        env:
+          RESTORE_DB_URL: ${{ secrets.RESTORE_DB_URL }}
+          RESTORE_DB_PASSWORD: ${{ secrets.RESTORE_DB_PASSWORD }}
+          BACKUP_PASSPHRASE: ${{ secrets.BACKUP_PASSPHRASE }}

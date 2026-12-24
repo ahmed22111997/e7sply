@@ -1,0 +1,3 @@
+backup/*.sh text eol=lf
+.github/workflows/backup-test.yml text eol=lf
+supabase/schema.sql text eol=lf
