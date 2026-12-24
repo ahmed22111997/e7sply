@@ -142,7 +142,7 @@ function ChartBox({type,data,options}){const r=useRef(),c=useRef();const {st}=us
         tooltip:{backgroundColor:'#0E1B3D',padding:10,cornerRadius:10,titleFont:{family:"'IBM Plex Sans Arabic'"},bodyFont:{family:"'IBM Plex Sans Arabic'"}}},...options}});
     }).catch(e=>console.warn(e));
     return()=>{live=false;c.current&&c.current.destroy();c.current=null}},[JSON.stringify(data),type,dark]);
-  return <div style={{height:240}}><canvas ref={r}/></div>}
+  return <div className="chartbox"><canvas ref={r}/></div>}
 
 
 function TxForm({tx,onSave,onCancel}){const {t,st,cn}=useContext(Ctx);
@@ -239,16 +239,16 @@ function Dashboard(){const {t,live,st,money,month,cn,alerts,lang}=useContext(Ctx
   const K=(l,v,ic)=><div className="card kpi">{ic&&<Ico3 n={ic} s={30}/>}<div style={{minWidth:0}}><small>{l}</small><b>{v}</b></div></div>;
   const tab=sum(cur.filter(x=>x.pay==='Tabby'));
   const notes=useMemo(()=>insights({records:live,month,startDay:sd,lang,money,catName:cn}),[live,month,sd,lang]);
-  return <div><PageHead icon="chart-increasing" title={t('dashboard')} sub={pStart(month,sd)+' → '+pEnd(month,sd)}/><Alerts/><YearReady/><StreakCard/><WeeklyReady/><BackupNudge/>{pend.filter(x=>x.date<=addDays(2)).map(x=><div key={x.plan.id+x.i} className={'alert '+(x.date<today()?'b':'w')}>{t('tabbyDue')}: {x.plan.name} ({x.i+1}/{x.plan.n}) · {money(x.amount)} — {x.date<today()?t('overdue'):x.date===today()?t('dueToday'):t('dueIn')+' '+Math.round((new Date(x.date)-new Date(today()))/864e5)+' '+t('days')}</div>)}
+  return <div><PageHead icon="chart-increasing" title={t('dashboard')} sub={pStart(month,sd)+' → '+pEnd(month,sd)}/><Alerts/><div className="notices"><YearReady/><StreakCard/><WeeklyReady/><BackupNudge/></div>{pend.filter(x=>x.date<=addDays(2)).map(x=><div key={x.plan.id+x.i} className={'alert '+(x.date<today()?'b':'w')}>{t('tabbyDue')}: {x.plan.name} ({x.i+1}/{x.plan.n}) · {money(x.amount)} — {x.date<today()?t('overdue'):x.date===today()?t('dueToday'):t('dueIn')+' '+Math.round((new Date(x.date)-new Date(today()))/864e5)+' '+t('days')}</div>)}
     <div className="hero"><div className="hero-top"><div><small>{t('spent')}</small><b className="big">{money(total)}</b></div><Ico3 n="money-bag" s={68}/></div>
       {st.budget>0&&<><Bar pct={pct}/><div className="hero-foot"><span>{Math.round(pct)}% {t('used')} · {money(st.budget)}</span><span>{t('remaining')} <b>{money(rem)}</b></span></div></>}
       {fc&&<div className={'hero-fc '+(fc.bad?'bad':'ok')}>{fc.txt}</div>}</div>
-    <QuickAdd/><QuickButtons/>
+    <div className="dash-add"><QuickAdd/><QuickButtons/></div>
     <div className="grid kpis">{K(t('avgDay'),money(total/Math.max(1,elapsed)),'coin')}{K(t('topCat'),top?cn(top[0]):'—',top?(CATICON[top[0]]||'package'):'bar-chart')}{K(t('count'),cur.length,'receipt')}{K(t('savings'),inc?money(inc-total):'—','gem-stone')}{isNow&&st.budget>0&&K(t('safeDay'),money(Math.max(0,rem)/Math.max(1,left)),'light-bulb')}{tab>0&&K(t('tabbyMonth'),money(tab),'credit-card')}{pend.length>0&&K(t('nextDue'),money(pend[0].amount)+' · '+pend[0].date.slice(5),'spiral-calendar')}{pend.length>0&&K(t('owed'),money(pend.reduce((a,x)=>a+x.amount,0)),'credit-card')}</div>
     {notes.length>0&&<div className="card notes"><h3>{t('notes')}</h3>{notes.map((n,i)=><div key={i} className={'note-row '+n.tone}><Ico3 n={n.icon} s={26}/><span>{n.text}</span></div>)}</div>}
-    <div className="grid two"><div className="card"><h3>{t('last6')}</h3><ChartBox type="bar" data={{labels:months,datasets:[{data:months.map(m=>sum(inM(ex,m))),backgroundColor:months.map(m=>m===month?'#E0982B':'#E0982B66'),borderRadius:8,maxBarThickness:38}]}}/></div>
-    <div className="card"><h3>{t('byCat')}</h3>{top?<ChartBox type="doughnut" data={{labels:Object.keys(byCat).map(cn),datasets:[{data:Object.values(byCat),backgroundColor:Object.keys(byCat).map(catCol)}]}}/>:<Empty txt={t('empty')} icon="bar-chart"/>}</div></div>
-    <div className="card"><h3>{t('daily')}</h3><ChartBox type="line" data={{labels:Array.from({length:D},(_,i)=>i+1),datasets:[{label:t('cur'),data:days(cur,month),borderColor:'#E0982B',backgroundColor:'#E0982B26',fill:true,tension:.35,pointRadius:0,pointHoverRadius:4,borderWidth:2.5},{label:t('prev'),data:days(prev,shiftMonth(month,-1)).slice(0,D),borderColor:'#9AA7C7',borderDash:[5,4],tension:.35,pointRadius:0,borderWidth:2}]}}/></div></div>}
+    <div className="grid two charts"><div className="card"><h3>{t('last6')}</h3><ChartBox type="bar" data={{labels:months,datasets:[{data:months.map(m=>sum(inM(ex,m))),backgroundColor:months.map(m=>m===month?'#E0982B':'#E0982B66'),borderRadius:8,maxBarThickness:38}]}}/></div>
+    <div className="card"><h3>{t('byCat')}</h3>{top?<ChartBox type="doughnut" data={{labels:Object.keys(byCat).map(cn),datasets:[{data:Object.values(byCat),backgroundColor:Object.keys(byCat).map(catCol)}]}}/>:<Empty txt={t('empty')} icon="bar-chart"/>}</div>
+    <div className="card daily"><h3>{t('daily')}</h3><ChartBox type="line" data={{labels:Array.from({length:D},(_,i)=>i+1),datasets:[{label:t('cur'),data:days(cur,month),borderColor:'#E0982B',backgroundColor:'#E0982B26',fill:true,tension:.35,pointRadius:0,pointHoverRadius:4,borderWidth:2.5},{label:t('prev'),data:days(prev,shiftMonth(month,-1)).slice(0,D),borderColor:'#9AA7C7',borderDash:[5,4],tension:.35,pointRadius:0,borderWidth:2}]}}/></div></div></div>}
 
 function Alerts(){const {t,alerts}=useContext(Ctx);return <div>{alerts.map((a,i)=><div key={i} className={'alert '+(a.p>=100?'b':'w')}>{a.n} — {t(a.p>=100?'w100':a.p>=90?'w90':'w75')}</div>)}</div>}
 
