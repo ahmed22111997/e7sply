@@ -288,3 +288,35 @@ aside>*{flex:0 0 auto}
   .txlist td:nth-child(6){grid-area:2/3;text-align:end}
 }
 .txlist td:nth-child(3){overflow-wrap:anywhere;min-width:110px}
+
+/* ---- motion: short, only transform and opacity, and off for people who ask their device for less motion ---- */
+@media(prefers-reduced-motion:no-preference){
+  /* a page's blocks come up one after the other (backwards: no transform is left behind, pop-ups inside stay full screen) */
+  main>div>*:not(.modal){animation:rise .34s cubic-bezier(.2,.8,.2,1) backwards}
+  main>div>*:nth-child(2){animation-delay:.04s}main>div>*:nth-child(3){animation-delay:.08s}main>div>*:nth-child(4){animation-delay:.12s}
+  main>div>*:nth-child(5){animation-delay:.16s}main>div>*:nth-child(n+6){animation-delay:.2s}
+  .kpis>.card,.moregrid>*{animation:zoomin .3s cubic-bezier(.2,.8,.2,1) backwards}
+  .kpis>:nth-child(2),.moregrid>:nth-child(2){animation-delay:.05s}.kpis>:nth-child(3),.moregrid>:nth-child(3){animation-delay:.1s}.kpis>:nth-child(n+4),.moregrid>:nth-child(n+4){animation-delay:.15s}
+  .bar i{animation:fill .8s cubic-bezier(.2,.8,.2,1) .1s backwards;transform-origin:left}[dir=rtl] .bar i{transform-origin:right}
+  /* icons answer the tap */
+  .tb.on svg,.nav.on svg{animation:hop .4s cubic-bezier(.3,1.6,.5,1)}
+  .fab{transition:transform .15s}.fab svg{animation:spinin .45s cubic-bezier(.2,.8,.2,1)}
+  .phead img{animation:hop .5s cubic-bezier(.3,1.6,.5,1) .1s backwards}
+  .hero-top img{animation:float 4.5s ease-in-out infinite}
+  .modal:not(.login){animation:fadein .18s}
+  .mg,.fxrow,.cd,.btn.icon,button.streak{transition:transform .14s,border-color .15s,box-shadow .15s}
+  .mg:active,.fxrow:active,.cd:active,.btn.icon:active{transform:scale(.95)}
+  .toast{animation:toastin .3s cubic-bezier(.2,1.3,.4,1)}
+  .wl-hero>*,.wl-f{animation:rise .5s cubic-bezier(.2,.8,.2,1) backwards}
+  .wl-hero>:nth-child(2){animation-delay:.08s}.wl-hero>:nth-child(3){animation-delay:.14s}.wl-hero>:nth-child(n+4){animation-delay:.2s}
+  .wl-f:nth-child(1){animation-delay:.26s}.wl-f:nth-child(2){animation-delay:.32s}.wl-f:nth-child(3){animation-delay:.38s}.wl-f:nth-child(4){animation-delay:.44s}
+}
+@media(prefers-reduced-motion:no-preference) and (hover:hover){.mg:hover,.fxrow:hover,.wl-f:hover,button.streak:hover{transform:translateY(-2px)}.wl-f{transition:transform .15s}}
+@keyframes rise{from{opacity:0;transform:translateY(12px)}}
+@keyframes zoomin{from{opacity:0;transform:scale(.94)}}
+@keyframes fill{from{transform:scaleX(0)}}
+@keyframes hop{40%{transform:translateY(-4px) scale(1.12)}}
+@keyframes spinin{from{transform:rotate(-90deg) scale(.6)}}
+@keyframes float{50%{transform:translateY(-6px) rotate(3deg)}}
+@keyframes fadein{from{opacity:0}}
+@keyframes toastin{from{opacity:0;transform:translateY(20px)}}
