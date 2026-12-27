@@ -1,7 +1,8 @@
 // हिन्दी. Loaded only when this language is picked. Missing keys fall back to English.
 export default {
-  cats: { 'Groceries': 'किराना', 'Fish & Seafood': 'मछली और सीफ़ूड', 'Vegetables & Fruits': 'सब्ज़ियाँ और फल', 'Restaurants & Takeaway': 'रेस्टोरेंट और टेकअवे', 'Transportation': 'आना-जाना', 'Housing': 'घर का किराया', 'Utilities': 'बिजली-पानी के बिल', 'Shopping': 'शॉपिंग', 'Healthcare': 'सेहत', 'Entertainment': 'मनोरंजन', 'Tabby Installments': 'Tabby किस्तें', 'Other': 'अन्य' },
+  cats: { 'Family Transfers': 'परिवार को पैसे', 'Groceries': 'किराना', 'Fish & Seafood': 'मछली और सीफ़ूड', 'Vegetables & Fruits': 'सब्ज़ियाँ और फल', 'Restaurants & Takeaway': 'रेस्टोरेंट और टेकअवे', 'Transportation': 'आना-जाना', 'Housing': 'घर का किराया', 'Utilities': 'बिजली-पानी के बिल', 'Shopping': 'शॉपिंग', 'Healthcare': 'सेहत', 'Entertainment': 'मनोरंजन', 'Tabby Installments': 'Tabby किस्तें', 'Other': 'अन्य' },
   ui: {
+    remit:"घर पैसे भेजें",salaryQ:"क्या तनख़्वाह आ गई?",salaryBody:"जिस दिन आई, उसी दिन से नया महीना शुरू करें।",salaryToday:"आज आई",salaryOther:"कोई और दिन",salaryTitle:"तनख़्वाह आ गई",salaryDate:"किस दिन आई?",salaryNew:"नया महीना",salaryGo:"नया महीना शुरू करें",salaryUndo:"सामान्य दिन पर लौटें",salaryDone:"नया महीना शुरू हुआ",salaryHint:"इस बार तनख़्वाह जल्दी या देर से आई? असली दिन चुनें।",
     debts: 'उधार',
     debtsSub: 'जो पैसे आपने उधार दिए या लिए',
     debtOwedToMe: 'मुझे मिलने हैं',

@@ -34,7 +34,7 @@ const S = {
 };
 const PAY_AR = { Cash: 'كاش', Card: 'بطاقة', Tabby: 'تابي', 'Bank transfer': 'تحويل بنكي', Other: 'أخرى' };
 const UI = { ru: ru.ui, hi: hi.ui, ml: ml.ui, tl: tl.ui }, CATN = { ar: CAT_AR, ru: ru.cats, hi: hi.cats, ml: ml.cats, tl: tl.cats };
-const CATCOL = { 'Groceries': '#1E9E73', 'Fish & Seafood': '#2BA3B8', 'Vegetables & Fruits': '#96C36A', 'Restaurants & Takeaway': '#E0982B', 'Transportation': '#4F6BED', 'Housing': '#8E6BBF', 'Utilities': '#F2C94C', 'Shopping': '#E58BA6', 'Healthcare': '#D64550', 'Entertainment': '#5FB7D4', 'Tabby Installments': '#3BC7A4', 'Other': '#9AA3B5' };
+const CATCOL = { 'Family Transfers': '#C77D3A', 'Groceries': '#1E9E73', 'Fish & Seafood': '#2BA3B8', 'Vegetables & Fruits': '#96C36A', 'Restaurants & Takeaway': '#E0982B', 'Transportation': '#4F6BED', 'Housing': '#8E6BBF', 'Utilities': '#F2C94C', 'Shopping': '#E58BA6', 'Healthcare': '#D64550', 'Entertainment': '#5FB7D4', 'Tabby Installments': '#3BC7A4', 'Other': '#9AA3B5' };
 const EXTRA = ['#B07CD8', '#F28C6B', '#6BB8F2', '#C9B458', '#7C8AA5'];
 const catCol = c => CATCOL[c] || EXTRA[[...String(c)].reduce((a, ch) => a + ch.charCodeAt(0), 0) % EXTRA.length];
 const NAVY = '#0E1B3D', NAVY2 = '#1B2E66', GOLD = '#E0982B', INK = '#14213D', MUT = '#6B7385', LINE = '#E4E7EF', SOFT = '#F5F6FA', OK = '#1E9E73', BAD = '#D64550';

@@ -1,5 +1,5 @@
 // Weekly / monthly report: the numbers (pure, tested) and a tiny one-page PDF writer.
-import { today, addDays2, daysBetween, sum, pStart, pEnd, curPeriod, shiftMonth, pending, recDate } from './core.js';
+import { cyc, today, addDays2, daysBetween, sum, pStart, pEnd, curPeriod, shiftMonth, pending, recDate } from './core.js';
 import { effBudget } from './money-tools.js';
 
 const dow = d => new Date(d + 'T00:00:00').getDay();          // 0 = Sunday
@@ -36,7 +36,7 @@ export function reportData(records, r, st = {}, now = today()) {
 
   // the salary period the report ends in, against the monthly budget
   let budget = null;
-  const sd0 = st.startDay || 1, lim = effBudget(st, curPeriod(sd0));
+  const sd0 = cyc(st), lim = effBudget(st, curPeriod(sd0));
   if (lim > 0) {
     const sd = sd0, m = curPeriod(sd), from = pStart(m, sd), to = pEnd(m, sd);
     const spent = sum(live.filter(x => x.type === 'expense' && between(x, from, to)));

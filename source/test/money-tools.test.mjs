@@ -13,7 +13,7 @@ test('rollover: carries what was left last period, capped at one budget', () => 
   assert.equal(effBudget({ ...st, carry: c }, '2026-11'), 1000);          // other months: base only
   assert.equal(effBudget({ ...st, rollover: false, carry: c }, '2026-12'), 1000);
   // chained: Nov had a 300 carry too, spent nothing extra -> capped at 1000
-  assert.deepEqual(nextCarry({ ...st, carry: { p: '2026-11', a: 900 } }, [e('2026-11-02', 100)], '2026-12'), { p: '2026-12', a: 1000 });
+  assert.deepEqual(nextCarry({ ...st, carry: { p: '2026-11', a: 900 } }, [e('2026-11-02', 100)], '2026-12'), { p: '2026-12', a: 1000, prev: { p: '2026-11', a: 900 } });
   // overspent -> 0, no records -> 0, already done -> null
   assert.equal(nextCarry(st, [e('2026-11-02', 1500)], '2026-12').a, 0);
   assert.equal(nextCarry(st, [], '2026-12').a, 0);

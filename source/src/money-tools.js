@@ -1,5 +1,5 @@
 // Budget rollover, subscription detection and spoken-text cleanup. Pure functions (tested in test/money-tools.test.mjs).
-import { curPeriod, shiftMonth, inP, sum, today, addDays2 as addDays, daysBetween } from './core.js';
+import { cyc, curPeriod, shiftMonth, inP, sum, today, addDays2 as addDays, daysBetween } from './core.js';
 
 /* ---------- budget rollover ----------
    st.budget is the base monthly budget. With st.rollover on, what was left of last salary
@@ -9,18 +9,19 @@ const base = st => +((st.budget0 !== undefined ? st.budget0 : st.budget)) || 0;
 export function effBudget(st, per) {
   const b = base(st), c = st.rollover && st.carry;
   if (!(b > 0)) return b;
-  return b + (c && c.p === (per || curPeriod(st.startDay || 1)) ? +c.a || 0 : 0);
+  return b + (c && c.p === (per || curPeriod(cyc(st))) ? +c.a || 0 : c && c.prev && c.prev.p === per ? +c.prev.a || 0 : 0);
 }
 // The carry for the current period, or null when nothing needs saving.
 export function nextCarry(st, records, per) {
-  const b = base(st), sd = st.startDay || 1;
+  const b = base(st), sd = cyc(st);
   per = per || curPeriod(sd);
   if (!st.rollover || !(b > 0) || (st.carry && st.carry.p === per)) return null;
   const prev = shiftMonth(per, -1);
   const exp = (records || []).filter(x => !x.deleted && x.type === 'expense' && inP(x.date, prev, sd));
-  if (!exp.length) return { p: per, a: 0 };                       // nothing recorded last month: nothing to carry
+  const old = st.carry ? { prev: { p: st.carry.p, a: st.carry.a } } : {};   // kept so a changed salary date can be worked out again
+  if (!exp.length) return { p: per, a: 0, ...old };               // nothing recorded last month: nothing to carry
   const prevBudget = b + (st.carry && st.carry.p === prev ? +st.carry.a || 0 : 0);
-  return { p: per, a: Math.round(Math.min(b, Math.max(0, prevBudget - sum(exp))) * 100) / 100 };
+  return { p: per, a: Math.round(Math.min(b, Math.max(0, prevBudget - sum(exp))) * 100) / 100, ...old };
 }
 
 /* ---------- subscriptions ----------
@@ -114,9 +115,9 @@ export function noSpendStreak(records, now = today()) {
    With st.autoGoal set, what was left of last salary period's budget goes into that goal,
    once per period (st.funded = { p, a }). Like the rollover (and never together with it). */
 export function goalFund(st, records, per) {
-  const b = base(st), sd = st.startDay || 1;
+  const b = base(st), sd = cyc(st);
   per = per || curPeriod(sd);
-  if (!st.autoGoal || st.rollover || !(b > 0) || (st.funded && st.funded.p === per)) return null;
+  if (!st.autoGoal || st.rollover || !(b > 0) || (st.funded && st.funded.p >= per)) return null;
   if (!(st.goals || []).some(g => g.id === st.autoGoal)) return null;
   const prev = shiftMonth(per, -1);
   const exp = (records || []).filter(x => !x.deleted && x.type === 'expense' && inP(x.date, prev, sd));
