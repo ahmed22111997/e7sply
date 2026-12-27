@@ -1,7 +1,8 @@
 // Filipino (Tagalog). Loaded only when this language is picked. Missing keys fall back to English.
 export default {
-  cats: { 'Groceries': 'Grocery', 'Fish & Seafood': 'Isda at seafood', 'Vegetables & Fruits': 'Gulay at prutas', 'Restaurants & Takeaway': 'Kainan at takeaway', 'Transportation': 'Pamasahe at transport', 'Housing': 'Upa at bahay', 'Utilities': 'Bills at utilities', 'Shopping': 'Shopping', 'Healthcare': 'Kalusugan', 'Entertainment': 'Libangan', 'Tabby Installments': 'Hulugan sa Tabby', 'Other': 'Iba pa' },
+  cats: { 'Family Transfers': 'Padala sa pamilya', 'Groceries': 'Grocery', 'Fish & Seafood': 'Isda at seafood', 'Vegetables & Fruits': 'Gulay at prutas', 'Restaurants & Takeaway': 'Kainan at takeaway', 'Transportation': 'Pamasahe at transport', 'Housing': 'Upa at bahay', 'Utilities': 'Bills at utilities', 'Shopping': 'Shopping', 'Healthcare': 'Kalusugan', 'Entertainment': 'Libangan', 'Tabby Installments': 'Hulugan sa Tabby', 'Other': 'Iba pa' },
   ui: {
+    remit:"Padala sa pamilya",salaryQ:"Dumating na ba ang sweldo?",salaryBody:"Simulan ang bagong buwan sa araw na dumating ito.",salaryToday:"Dumating ngayon",salaryOther:"Ibang araw",salaryTitle:"Dumating ang sweldo",salaryDate:"Anong araw dumating?",salaryNew:"Bagong buwan",salaryGo:"Simulan ang bagong buwan",salaryUndo:"Ibalik sa karaniwang araw",salaryDone:"Nagsimula na ang bagong buwan",salaryHint:"Mas maaga o huli ang sweldo ngayon? Itakda ang totoong araw.",
     debts: 'Mga utang',
     debtsSub: 'Perang ipinautang o inutang mo',
     debtOwedToMe: 'Utang sa akin',

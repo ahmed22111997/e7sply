@@ -320,3 +320,19 @@ aside>*{flex:0 0 auto}
 @keyframes float{50%{transform:translateY(-6px) rotate(3deg)}}
 @keyframes fadein{from{opacity:0}}
 @keyframes toastin{from{opacity:0;transform:translateY(20px)}}
+
+/* Send home, and the "my salary arrived" button */
+.rl{display:block;font-size:13px;margin-bottom:4px}
+.paybtn{display:inline-flex;align-items:center;gap:6px;flex:0 0 auto}
+.offer{border:1px solid var(--bd);border-radius:16px;padding:12px;margin-bottom:10px;background:var(--bg)}
+.offer.top{border-color:#1E9E73;box-shadow:0 0 0 2px rgba(30,158,115,.2)}
+.offer-in{display:grid;grid-template-columns:2fr 1.3fr 1.1fr auto;gap:8px}.offer-in{align-items:end}.offer-in input{min-width:0;width:100%}.ol{display:block;min-width:0}.ol small{display:block;font-size:12.5px;margin-bottom:3px}
+.offer-out{display:flex;align-items:center;gap:10px;margin-top:10px;flex-wrap:wrap}
+.offer-out>div{flex:1;min-width:150px}.offer-out b{display:block;font-size:20px}.offer-out small{display:block}
+.offer-out .good{color:#1E9E73}.offer-out .bad{color:#D64550}
+.offer .tag{background:#1E9E73;color:#fff;border-radius:99px;padding:3px 12px;font-size:12.5px;font-weight:700}
+.rpeople{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}.rpeople span{border:1px solid var(--bd);border-radius:99px;padding:5px 12px;font-size:13px;overflow-wrap:anywhere}
+.rlog{display:flex;align-items:center;gap:10px;border:1px solid var(--bd);border-radius:14px;padding:10px 12px}
+.rlog-t{flex:1;min-width:0;overflow-wrap:anywhere}.rlog-a{text-align:end}.rlog small{display:block;font-size:12.5px}
+@media(max-width:560px){.offer-in{grid-template-columns:1fr 1fr auto}.offer-in>:first-child{grid-column:1/3}.offer-in>:nth-child(2){grid-row:2;grid-column:1}.offer-in>:nth-child(3){grid-row:2;grid-column:2/4}.offer-in>:last-child{grid-row:1;grid-column:3}
+  .phead .paybtn>span{display:none}}

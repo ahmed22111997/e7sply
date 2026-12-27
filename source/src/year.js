@@ -9,7 +9,7 @@ export function reviewYear(now = today()) {
 export const MIN_EXPENSES = 10;   // fewer than this says nothing about a year
 
 const key = s => String(s || '').toLowerCase().replace(/[\d.,]+/g, ' ').replace(/\s+/g, ' ').trim();
-const NOT_A_VISIT = new Set(['Housing', 'Utilities', 'Tabby Installments']);
+const NOT_A_VISIT = new Set(['Housing', 'Utilities', 'Tabby Installments', 'Family Transfers']);
 
 export function yearData(records, year, now = today()) {
   const from = year + '-01-01', end = year + '-12-31', upto = now < end ? now : end;

@@ -1,13 +1,14 @@
 // Weekly / monthly PDF report. Loaded only when opened (its own chunk).
 // Renders an A4 page (794 x 1123 CSS px) with the app's 3D icons, turns it into a JPEG with
 // html-to-image and wraps it in a one-page PDF (report.js). Everything happens on the device.
+import { cyc } from './core.js';
 import React, { useState, useMemo, useRef, useEffect } from 'react';
 import { toJpeg } from 'html-to-image';
 import { reportRange, reportData, jpegToPdf } from './report.js';
 import { RS } from './report-strings.js';
 import { locale } from './currency.js';
 
-const ICON = { 'Groceries': 'shopping-cart', 'Fish & Seafood': 'fish', 'Vegetables & Fruits': 'red-apple', 'Restaurants & Takeaway': 'hamburger', 'Transportation': 'automobile', 'Housing': 'house', 'Utilities': 'light-bulb', 'Shopping': 'shopping-bags', 'Healthcare': 'pill', 'Entertainment': 'clapper-board', 'Tabby Installments': 'credit-card', 'Other': 'package' };
+const ICON = { 'Groceries': 'shopping-cart', 'Fish & Seafood': 'fish', 'Vegetables & Fruits': 'red-apple', 'Restaurants & Takeaway': 'hamburger', 'Transportation': 'automobile', 'Housing': 'house', 'Utilities': 'light-bulb', 'Shopping': 'shopping-bags', 'Healthcare': 'pill', 'Entertainment': 'clapper-board', 'Tabby Installments': 'credit-card', 'Family Transfers': 'money-with-wings', 'Other': 'package' };
 const I = ({ n, s = 28, style }) => <img src={'icons/3d/' + n + '.webp'} width={s} height={s} alt="" style={style} />;
 
 const CSS = `
@@ -117,7 +118,7 @@ export default function WeeklyReport({ ctx, Modal, notify, initial = 'last' }) {
   const L = { ...RS.en, ...(RS[lang] || {}) };
   const [kind, setKind] = useState(initial);
   const [busy, setBusy] = useState(false);
-  const r = useMemo(() => reportRange(kind, st.startDay || 1), [kind, st.startDay]);
+  const r = useMemo(() => reportRange(kind, cyc(st)), [kind, cyc(st)]);
   const d = useMemo(() => reportData(live, r, st), [live, r, st]);
   const ref = useRef(), box = useRef(); const [k, setK] = useState(0.4);
   useEffect(() => { const f = () => box.current && setK(Math.min(0.62, box.current.clientWidth / 794)); f(); addEventListener('resize', f); return () => removeEventListener('resize', f); }, []);
