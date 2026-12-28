@@ -42804,6 +42804,12 @@ var CAT_AR = { "Groceries": "\u0628\u0642\u0627\u0644\u0629", "Fish & Seafood": 
 var ru_default = {
   cats: { "Family Transfers": "\u041F\u0435\u0440\u0435\u0432\u043E\u0434\u044B \u0441\u0435\u043C\u044C\u0435", "Groceries": "\u041F\u0440\u043E\u0434\u0443\u043A\u0442\u044B", "Fish & Seafood": "\u0420\u044B\u0431\u0430 \u0438 \u043C\u043E\u0440\u0435\u043F\u0440\u043E\u0434\u0443\u043A\u0442\u044B", "Vegetables & Fruits": "\u041E\u0432\u043E\u0449\u0438 \u0438 \u0444\u0440\u0443\u043A\u0442\u044B", "Restaurants & Takeaway": "\u0420\u0435\u0441\u0442\u043E\u0440\u0430\u043D\u044B \u0438 \u0434\u043E\u0441\u0442\u0430\u0432\u043A\u0430", "Transportation": "\u0422\u0440\u0430\u043D\u0441\u043F\u043E\u0440\u0442", "Housing": "\u0416\u0438\u043B\u044C\u0451", "Utilities": "\u041A\u043E\u043C\u043C\u0443\u043D\u0430\u043B\u044C\u043D\u044B\u0435 \u0443\u0441\u043B\u0443\u0433\u0438", "Shopping": "\u041F\u043E\u043A\u0443\u043F\u043A\u0438", "Healthcare": "\u0417\u0434\u043E\u0440\u043E\u0432\u044C\u0435", "Entertainment": "\u0420\u0430\u0437\u0432\u043B\u0435\u0447\u0435\u043D\u0438\u044F", "Tabby Installments": "\u0420\u0430\u0441\u0441\u0440\u043E\u0447\u043A\u0430 Tabby", "Other": "\u0414\u0440\u0443\u0433\u043E\u0435" },
   ui: {
+    "p_Tabby Card": "\u041A\u0430\u0440\u0442\u0430 Tabby",
+    tabInst: "\u0420\u0430\u0441\u0441\u0440\u043E\u0447\u043A\u0430 (\u0441\u0441\u044B\u043B\u043A\u0430)",
+    tabCard: "\u041A\u0430\u0440\u0442\u0430 Tabby",
+    tcBill: "\u0421\u0447\u0451\u0442 \u043A\u0430\u0440\u0442\u044B Tabby",
+    paidFirst: "\u041F\u0435\u0440\u0432\u044B\u0439 \u043F\u043B\u0430\u0442\u0451\u0436 \u0443\u0436\u0435 \u0432\u043D\u0435\u0441\u0451\u043D",
+    buyDate: "\u0414\u0430\u0442\u0430 \u043F\u043E\u043A\u0443\u043F\u043A\u0438",
     savePlan: "\u041F\u043B\u0430\u043D \u043D\u0430\u043A\u043E\u043F\u043B\u0435\u043D\u0438\u0439",
     remit: "\u041F\u0435\u0440\u0435\u0432\u043E\u0434 \u0434\u043E\u043C\u043E\u0439",
     salaryQ: "\u0417\u0430\u0440\u043F\u043B\u0430\u0442\u0430 \u043F\u0440\u0438\u0448\u043B\u0430?",
@@ -43232,6 +43238,12 @@ var ru_default = {
 var hi_default = {
   cats: { "Family Transfers": "\u092A\u0930\u093F\u0935\u093E\u0930 \u0915\u094B \u092A\u0948\u0938\u0947", "Groceries": "\u0915\u093F\u0930\u093E\u0928\u093E", "Fish & Seafood": "\u092E\u091B\u0932\u0940 \u0914\u0930 \u0938\u0940\u092B\u093C\u0942\u0921", "Vegetables & Fruits": "\u0938\u092C\u094D\u091C\u093C\u093F\u092F\u093E\u0901 \u0914\u0930 \u092B\u0932", "Restaurants & Takeaway": "\u0930\u0947\u0938\u094D\u091F\u094B\u0930\u0947\u0902\u091F \u0914\u0930 \u091F\u0947\u0915\u0905\u0935\u0947", "Transportation": "\u0906\u0928\u093E-\u091C\u093E\u0928\u093E", "Housing": "\u0918\u0930 \u0915\u093E \u0915\u093F\u0930\u093E\u092F\u093E", "Utilities": "\u092C\u093F\u091C\u0932\u0940-\u092A\u093E\u0928\u0940 \u0915\u0947 \u092C\u093F\u0932", "Shopping": "\u0936\u0949\u092A\u093F\u0902\u0917", "Healthcare": "\u0938\u0947\u0939\u0924", "Entertainment": "\u092E\u0928\u094B\u0930\u0902\u091C\u0928", "Tabby Installments": "Tabby \u0915\u093F\u0938\u094D\u0924\u0947\u0902", "Other": "\u0905\u0928\u094D\u092F" },
   ui: {
+    "p_Tabby Card": "Tabby \u0915\u093E\u0930\u094D\u0921",
+    tabInst: "\u0915\u093F\u0938\u094D\u0924\u0947\u0902 (\u0932\u093F\u0902\u0915)",
+    tabCard: "Tabby \u0915\u093E\u0930\u094D\u0921",
+    tcBill: "Tabby \u0915\u093E\u0930\u094D\u0921 \u0915\u093E \u092C\u093F\u0932",
+    paidFirst: "\u092A\u0939\u0932\u0940 \u0915\u093F\u0938\u094D\u0924 \u0926\u0947 \u091A\u0941\u0915\u093E/\u091A\u0941\u0915\u0940 \u0939\u0942\u0901",
+    buyDate: "\u0916\u093C\u0930\u0940\u0926 \u0915\u0940 \u0924\u093E\u0930\u0940\u0916\u093C",
     savePlan: "\u092C\u091A\u0924 \u092A\u094D\u0932\u093E\u0928",
     remit: "\u0918\u0930 \u092A\u0948\u0938\u0947 \u092D\u0947\u091C\u0947\u0902",
     salaryQ: "\u0915\u094D\u092F\u093E \u0924\u0928\u0916\u093C\u094D\u0935\u093E\u0939 \u0906 \u0917\u0908?",
@@ -43660,6 +43672,12 @@ var hi_default = {
 var ml_default = {
   cats: { "Family Transfers": "\u0D15\u0D41\u0D1F\u0D41\u0D02\u0D2C\u0D24\u0D4D\u0D24\u0D3F\u0D28\u0D4D \u0D05\u0D2F\u0D1A\u0D4D\u0D1A\u0D24\u0D4D", "Groceries": "\u0D2A\u0D32\u0D1A\u0D30\u0D15\u0D4D\u0D15\u0D4D", "Fish & Seafood": "\u0D2E\u0D40\u0D28\u0D41\u0D02 \u0D15\u0D1F\u0D7D\u0D35\u0D3F\u0D2D\u0D35\u0D19\u0D4D\u0D19\u0D33\u0D41\u0D02", "Vegetables & Fruits": "\u0D2A\u0D1A\u0D4D\u0D1A\u0D15\u0D4D\u0D15\u0D31\u0D3F\u0D2F\u0D41\u0D02 \u0D2A\u0D34\u0D19\u0D4D\u0D19\u0D33\u0D41\u0D02", "Restaurants & Takeaway": "\u0D39\u0D4B\u0D1F\u0D4D\u0D1F\u0D32\u0D41\u0D02 \u0D1F\u0D47\u0D15\u0D4D\u0D15\u0D4D\u200C\u0D05\u0D35\u0D47\u0D2F\u0D41\u0D02", "Transportation": "\u0D2F\u0D3E\u0D24\u0D4D\u0D30", "Housing": "\u0D24\u0D3E\u0D2E\u0D38\u0D02", "Utilities": "\u0D2C\u0D3F\u0D32\u0D4D\u0D32\u0D41\u0D15\u0D7E", "Shopping": "\u0D37\u0D4B\u0D2A\u0D4D\u0D2A\u0D3F\u0D02\u0D17\u0D4D", "Healthcare": "\u0D06\u0D30\u0D4B\u0D17\u0D4D\u0D2F\u0D02", "Entertainment": "\u0D35\u0D3F\u0D28\u0D4B\u0D26\u0D02", "Tabby Installments": "Tabby \u0D24\u0D35\u0D23\u0D15\u0D7E", "Other": "\u0D2E\u0D31\u0D4D\u0D31\u0D41\u0D33\u0D4D\u0D33\u0D35" },
   ui: {
+    "p_Tabby Card": "Tabby \u0D15\u0D3E\u0D7C\u0D21\u0D4D",
+    tabInst: "\u0D24\u0D35\u0D23\u0D15\u0D7E (\u0D32\u0D3F\u0D19\u0D4D\u0D15\u0D4D)",
+    tabCard: "Tabby \u0D15\u0D3E\u0D7C\u0D21\u0D4D",
+    tcBill: "Tabby \u0D15\u0D3E\u0D7C\u0D21\u0D4D \u0D2C\u0D3F\u0D7D",
+    paidFirst: "\u0D06\u0D26\u0D4D\u0D2F \u0D24\u0D35\u0D23 \u0D05\u0D1F\u0D1A\u0D4D\u0D1A\u0D41",
+    buyDate: "\u0D35\u0D3E\u0D19\u0D4D\u0D19\u0D3F\u0D2F \u0D24\u0D40\u0D2F\u0D24\u0D3F",
     savePlan: "\u0D38\u0D2E\u0D4D\u0D2A\u0D3E\u0D26\u0D4D\u0D2F \u0D2A\u0D4D\u0D32\u0D3E\u0D7B",
     remit: "\u0D35\u0D40\u0D1F\u0D4D\u0D1F\u0D3F\u0D32\u0D47\u0D15\u0D4D\u0D15\u0D4D \u0D05\u0D2F\u0D2F\u0D4D\u0D15\u0D4D\u0D15\u0D41\u0D15",
     salaryQ: "\u0D36\u0D2E\u0D4D\u0D2A\u0D33\u0D02 \u0D35\u0D28\u0D4D\u0D28\u0D4B?",
@@ -44088,6 +44106,12 @@ var ml_default = {
 var tl_default = {
   cats: { "Family Transfers": "Padala sa pamilya", "Groceries": "Grocery", "Fish & Seafood": "Isda at seafood", "Vegetables & Fruits": "Gulay at prutas", "Restaurants & Takeaway": "Kainan at takeaway", "Transportation": "Pamasahe at transport", "Housing": "Upa at bahay", "Utilities": "Bills at utilities", "Shopping": "Shopping", "Healthcare": "Kalusugan", "Entertainment": "Libangan", "Tabby Installments": "Hulugan sa Tabby", "Other": "Iba pa" },
   ui: {
+    "p_Tabby Card": "Tabby Card",
+    tabInst: "Hulugan (link)",
+    tabCard: "Tabby Card",
+    tcBill: "Bill ng Tabby Card",
+    paidFirst: "Nabayaran ko na ang unang hulog",
+    buyDate: "Petsa ng pagbili",
     savePlan: "Plano sa pag-iipon",
     remit: "Padala sa pamilya",
     salaryQ: "Dumating na ba ang sweldo?",
@@ -44527,7 +44551,7 @@ var S = {
   ml: { title: "\u0D2E\u0D3E\u0D38 \u0D38\u0D4D\u0D31\u0D4D\u0D31\u0D47\u0D31\u0D4D\u0D31\u0D4D\u0D2E\u0D46\u0D28\u0D4D\u0D31\u0D4D", account: "\u0D05\u0D15\u0D4D\u0D15\u0D57\u0D23\u0D4D\u0D1F\u0D4D", period: "\u0D15\u0D3E\u0D32\u0D2F\u0D33\u0D35\u0D4D", issued: "\u0D24\u0D40\u0D2F\u0D24\u0D3F", spent: "\u0D1A\u0D46\u0D32\u0D35\u0D4D", income: "\u0D35\u0D30\u0D41\u0D2E\u0D3E\u0D28\u0D02", net: "\u0D2C\u0D3E\u0D15\u0D4D\u0D15\u0D3F", budget: "\u0D2C\u0D1C\u0D31\u0D4D\u0D31\u0D4D \u0D09\u0D2A\u0D2F\u0D4B\u0D17\u0D02", noBudget: "\u0D2C\u0D1C\u0D31\u0D4D\u0D31\u0D4D \u0D07\u0D32\u0D4D\u0D32", vsUp: "\u0D15\u0D34\u0D3F\u0D1E\u0D4D\u0D1E \u0D2E\u0D3E\u0D38\u0D24\u0D4D\u0D24\u0D47\u0D15\u0D4D\u0D15\u0D3E\u0D7E {p}% \u0D15\u0D42\u0D1F\u0D41\u0D24\u0D7D", vsDown: "\u0D15\u0D34\u0D3F\u0D1E\u0D4D\u0D1E \u0D2E\u0D3E\u0D38\u0D24\u0D4D\u0D24\u0D47\u0D15\u0D4D\u0D15\u0D3E\u0D7E {p}% \u0D15\u0D41\u0D31\u0D35\u0D4D", vsSame: "\u0D15\u0D34\u0D3F\u0D1E\u0D4D\u0D1E \u0D2E\u0D3E\u0D38\u0D24\u0D4D\u0D24\u0D3F\u0D28\u0D4D \u0D0F\u0D15\u0D26\u0D47\u0D36\u0D02 \u0D24\u0D41\u0D32\u0D4D\u0D2F\u0D02", cats: "\u0D35\u0D3F\u0D2D\u0D3E\u0D17\u0D02 \u0D24\u0D3F\u0D30\u0D3F\u0D1A\u0D4D\u0D1A\u0D4D \u0D1A\u0D46\u0D32\u0D35\u0D4D", tx: "\u0D07\u0D1F\u0D2A\u0D3E\u0D1F\u0D41\u0D15\u0D7E", date: "\u0D24\u0D40\u0D2F\u0D24\u0D3F", desc: "\u0D35\u0D3F\u0D35\u0D30\u0D23\u0D02", cat: "\u0D35\u0D3F\u0D2D\u0D3E\u0D17\u0D02", pay: "\u0D2A\u0D47\u0D2F\u0D4D\u200C\u0D2E\u0D46\u0D28\u0D4D\u0D31\u0D4D", amount: "\u0D24\u0D41\u0D15", total: "\u0D06\u0D15\u0D46 \u0D1A\u0D46\u0D32\u0D35\u0D4D", count: "{n} \u0D07\u0D1F\u0D2A\u0D3E\u0D1F\u0D41\u0D15\u0D7E", none: "\u0D08 \u0D2E\u0D3E\u0D38\u0D02 \u0D07\u0D1F\u0D2A\u0D3E\u0D1F\u0D41\u0D15\u0D7E \u0D07\u0D32\u0D4D\u0D32.", page: "\u0D2A\u0D47\u0D1C\u0D4D {p} / {n}", more: "{n} \u0D07\u0D1F\u0D2A\u0D3E\u0D1F\u0D41\u0D15\u0D7E \u0D15\u0D42\u0D1F\u0D3F \u0D06\u0D2A\u0D4D\u0D2A\u0D3F\u0D7D \u0D09\u0D23\u0D4D\u0D1F\u0D4D.", note: "\u0D06\u0D2A\u0D4D\u0D2A\u0D3F\u0D32\u0D46 \u0D28\u0D3F\u0D19\u0D4D\u0D19\u0D33\u0D41\u0D1F\u0D46 \u0D0E\u0D7B\u0D1F\u0D4D\u0D30\u0D3F\u0D15\u0D33\u0D3F\u0D7D \u0D28\u0D3F\u0D28\u0D4D\u0D28\u0D4D SpendWise \u0D24\u0D2F\u0D4D\u0D2F\u0D3E\u0D31\u0D3E\u0D15\u0D4D\u0D15\u0D3F\u0D2F\u0D24\u0D4D. \u0D07\u0D24\u0D4D \u0D2C\u0D3E\u0D19\u0D4D\u0D15\u0D4D \u0D30\u0D47\u0D16\u0D2F\u0D32\u0D4D\u0D32." },
   tl: { title: "Buwanang statement", account: "Account", period: "Panahon", issued: "Petsa", spent: "Gastos", income: "Kita", net: "Natira", budget: "Nagamit na budget", noBudget: "Walang budget", vsUp: "{p}% mas mataas kaysa noong nakaraang buwan", vsDown: "{p}% mas mababa kaysa noong nakaraang buwan", vsSame: "Halos pareho noong nakaraang buwan", cats: "Gastos ayon sa kategorya", tx: "Mga transaksyon", date: "Petsa", desc: "Paglalarawan", cat: "Kategorya", pay: "Bayad", amount: "Halaga", total: "Kabuuang gastos", count: "{n} transaksyon", none: "Walang transaksyon ngayong buwan.", page: "Pahina {p} ng {n}", more: "May {n} pang transaksyon sa app.", note: "Ginawa ng SpendWise mula sa mga inilagay mo sa app. Hindi ito dokumento ng bangko." }
 };
-var PAY_AR = { Cash: "\u0643\u0627\u0634", Card: "\u0628\u0637\u0627\u0642\u0629", Tabby: "\u062A\u0627\u0628\u064A", "Bank transfer": "\u062A\u062D\u0648\u064A\u0644 \u0628\u0646\u0643\u064A", Other: "\u0623\u062E\u0631\u0649" };
+var PAY_AR = { Cash: "\u0643\u0627\u0634", Card: "\u0628\u0637\u0627\u0642\u0629", Tabby: "\u062A\u0627\u0628\u064A", "Tabby Card": "\u0643\u0627\u0631\u062A \u062A\u0627\u0628\u064A", "Bank transfer": "\u062A\u062D\u0648\u064A\u0644 \u0628\u0646\u0643\u064A", Other: "\u0623\u062E\u0631\u0649" };
 var UI = { ru: ru_default.ui, hi: hi_default.ui, ml: ml_default.ui, tl: tl_default.ui };
 var CATN = { ar: CAT_AR, ru: ru_default.cats, hi: hi_default.cats, ml: ml_default.cats, tl: tl_default.cats };
 var CATCOL = { "Family Transfers": "#C77D3A", "Groceries": "#1E9E73", "Fish & Seafood": "#2BA3B8", "Vegetables & Fruits": "#96C36A", "Restaurants & Takeaway": "#E0982B", "Transportation": "#4F6BED", "Housing": "#8E6BBF", "Utilities": "#F2C94C", "Shopping": "#E58BA6", "Healthcare": "#D64550", "Entertainment": "#5FB7D4", "Tabby Installments": "#3BC7A4", "Other": "#9AA3B5" };

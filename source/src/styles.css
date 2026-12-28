@@ -348,3 +348,10 @@ aside>*{flex:0 0 auto}
 .btn img{filter:drop-shadow(0 1px 1px rgba(14,27,61,.18))}.btn.icon img[src*=wastebasket]{filter:drop-shadow(0 0 1px rgba(14,27,61,.55))}
 .dark .btn.icon img[src*=wastebasket]{filter:none}
 :is(aside,.dark) img:is([src*=currency-exchange],[src*=graduation-cap],[src*=studio-microphone]){filter:brightness(1.7) drop-shadow(0 0 1px rgba(255,255,255,.7))}
+
+/* Tabby: installments / card tabs */
+.segs{display:grid;grid-template-columns:1fr 1fr;gap:6px;padding:5px;margin-bottom:14px;border:1px solid var(--bd);border-radius:16px;background:var(--card)}
+.segs button{border:0;border-radius:12px;padding:11px 8px;background:none;color:inherit;font:inherit;font-weight:600;cursor:pointer}
+.segs button[aria-selected=true]{background:#E0982B;color:#14213D}
+.tcb{display:block;font-size:24px;margin:4px 0}.tclate{color:var(--bad);font-weight:600}
+.rlog:has(.btn.sm){flex-wrap:wrap}.rlog:has(.btn.sm) .rlog-t{flex:1 1 90px}
