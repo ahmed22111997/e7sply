@@ -1,6 +1,7 @@
 // Debts, wallets, challenges, app lock, feedback and crash reports.
 import React, { useState, useEffect, useContext, useMemo, useRef } from 'react';
-import { X, Check, Star, ArrowLeftRight, FingerprintPattern as Fingerprint, Delete, MessageCircle } from 'lucide-react';
+import { FingerprintPattern as Fingerprint, Delete } from 'lucide-react';   // keypad keys
+import { guessIcon, CATPICK } from './icons.js';
 import { Ctx, Ico3, PageHead, Empty, Bar, Modal, IconBtn } from './ui.jsx';
 import { uid } from './parse.js';
 import { today, addDays } from './core.js';
@@ -27,13 +28,13 @@ export function DebtsPage() {
     const left = debtLeft(d), p = d.amount > 0 ? (d.paid || 0) / d.amount * 100 : 0, dn = d.due ? daysTo(d.due) : null, isDone = d.closed || left <= 0;
     return <div className={'card debt ' + d.dir}>
       <div className="row" style={{ alignItems: 'flex-start' }}><span className="itm" style={{ flex: 3, minWidth: 0 }}><Ico3 n={d.dir === 'lent' ? 'handshake' : 'money-with-wings'} s={34} /><span style={{ minWidth: 0 }}><b style={{ overflowWrap: 'anywhere' }}>{d.name}</b><small className="mut" style={{ display: 'block' }}>{t(d.dir === 'lent' ? 'debtLentTo' : 'debtOweTo')} · {d.date}</small></span></span>
-        <b className={'amt ' + d.dir} style={{ flex: '0 0 auto' }}>{money(isDone ? d.amount : left)}</b><IconBtn label={t('del')} onClick={() => setDel(d)}><X size={16} /></IconBtn></div>
+        <b className={'amt ' + d.dir} style={{ flex: '0 0 auto' }}>{money(isDone ? d.amount : left)}</b><IconBtn label={t('del')} onClick={() => setDel(d)}><Ico3 n="wastebasket" s={22}/></IconBtn></div>
       {d.note && <p className="mut" style={{ margin: '6px 0 0', fontSize: 13 }}>{d.note}</p>}
       {!isDone && d.paid > 0 && <><div style={{ margin: '10px 0 4px' }}><Bar pct={p} /></div><small className="mut" style={{ display: 'block' }}>{money(d.paid)} / {money(d.amount)} {t('debtPaidSoFar')}</small></>}
       {!isDone && dn !== null && <div className={'pill ' + (dn < 0 ? 'b' : dn <= 2 ? 'w' : '')} style={{ marginTop: 8 }}>{dn < 0 ? t('overdue') : dn === 0 ? t('dueToday') : t('dueIn') + ' ' + dn + ' ' + t('days')} · {d.due}</div>}
-      {isDone ? <div className="pill ok" style={{ marginTop: 8 }}><Check size={14} /> {t('debtSettled')}</div>
+      {isDone ? <div className="pill ok" style={{ marginTop: 8 }}><Ico3 n="check-mark-button" s={18}/> {t('debtSettled')}</div>
         : <div className="row" style={{ marginTop: 10, flexWrap: 'wrap' }}><button className="btn" onClick={() => { setPay(d); setAmt(String(left)); }}>{t(d.dir === 'lent' ? 'debtGotBack' : 'debtPaidBack')}</button>
-          <button className="btn sec" onClick={() => wa(d)}><MessageCircle size={16} /> {t('debtRemind')}</button></div>}
+          <button className="btn sec" onClick={() => wa(d)}><Ico3 n="speech-balloon" s={20}/> {t('debtRemind')}</button></div>}
     </div>;
   };
   return <div><PageHead icon="handshake" title={t('debts')} sub={t('debtsSub')} />
@@ -72,16 +73,16 @@ export function WalletsPage() {
     {!ws.length && <div className="card" style={{ marginBottom: 14 }}><Empty txt={t('walletEmpty')} icon="purse" /></div>}
     <div className="grid two" style={{ marginBottom: 14 }}>{ws.map(w => <div key={w.id} className="card wallet">
       <div className="row" style={{ alignItems: 'center' }}><span className="itm" style={{ flex: 3, minWidth: 0 }}><Ico3 n={w.ic || 'purse'} s={36} /><b style={{ overflowWrap: 'anywhere' }}>{w.name}</b></span>
-        <IconBtn label={t('walletDefault')} onClick={() => setSt({ ...st, defWallet: w.id })} style={w.id === def ? { color: 'var(--ac)' } : {}}><Star size={16} fill={w.id === def ? 'currentColor' : 'none'} /></IconBtn>
-        <IconBtn label={t('edit')} onClick={() => setEdit({ ...w, start: String(w.start) })}>✎</IconBtn><IconBtn label={t('del')} onClick={() => setDel(w)}><X size={16} /></IconBtn></div>
+        <IconBtn label={t('walletDefault')} onClick={() => setSt({ ...st, defWallet: w.id })} aria-pressed={w.id === def}><Ico3 n="star" s={22} style={w.id === def ? {} : { filter: 'grayscale(1)', opacity: .45 }} /></IconBtn>
+        <IconBtn label={t('edit')} onClick={() => setEdit({ ...w, start: String(w.start) })}><Ico3 n="pencil" s={20}/></IconBtn><IconBtn label={t('del')} onClick={() => setDel(w)}><Ico3 n="wastebasket" s={22}/></IconBtn></div>
       <b className="wbal" style={{ color: bal[w.id] < 0 ? 'var(--bad)' : 'var(--tx)' }}>{money(bal[w.id])}</b>
       {w.id === def && <small className="mut">{t('walletIsDefault')}</small>}</div>)}</div>
     <div className="card grid" style={{ marginBottom: 14 }}><h3>{t('walletNew')}</h3>
       <div className="icpick">{WICONS.map(ic => <button key={ic} className={f.ic === ic ? 'on' : ''} onClick={() => setF({ ...f, ic })} aria-label={ic}><Ico3 n={ic} s={30} /></button>)}</div>
       <div className="row"><input placeholder={t('walletName')} value={f.name} onChange={e => setF({ ...f, name: e.target.value })} dir="auto" style={{ flex: 2 }} /><input type="number" placeholder={t('walletStart')} value={f.start} onChange={e => setF({ ...f, start: e.target.value })} /></div>
       <button className="btn" disabled={!f.name.trim()} onClick={add}>{t('add')}</button></div>
-    {ws.length > 1 && <div className="card" style={{ marginBottom: 14 }}><div className="row" style={{ alignItems: 'center' }}><h3 style={{ margin: 0, flex: 1 }}>{t('walletMoves')}</h3><button className="btn sec" style={{ flex: '0 0 auto' }} onClick={() => setMv({ from: ws[0].id, to: ws[1].id, amount: '' })}><ArrowLeftRight size={16} /> {t('walletTransfer')}</button></div>
-      {moves.map(m => <div key={m.id} className="row mrow"><span style={{ flex: 3 }}>{wName(m.from)} → {wName(m.to)} <small className="mut">· {m.date}</small></span><b style={{ flex: '0 0 auto' }}>{money(m.amount)}</b><IconBtn label={t('del')} onClick={() => setSt({ ...st, moves: (st.moves || []).filter(x => x.id !== m.id) })}><X size={14} /></IconBtn></div>)}</div>}
+    {ws.length > 1 && <div className="card" style={{ marginBottom: 14 }}><div className="row" style={{ alignItems: 'center' }}><h3 style={{ margin: 0, flex: 1 }}>{t('walletMoves')}</h3><button className="btn sec" style={{ flex: '0 0 auto' }} onClick={() => setMv({ from: ws[0].id, to: ws[1].id, amount: '' })}><Ico3 n="arrows-left-right" s={20}/> {t('walletTransfer')}</button></div>
+      {moves.map(m => <div key={m.id} className="row mrow"><span style={{ flex: 3 }}>{wName(m.from)} → {wName(m.to)} <small className="mut">· {m.date}</small></span><b style={{ flex: '0 0 auto' }}>{money(m.amount)}</b><IconBtn label={t('del')} onClick={() => setSt({ ...st, moves: (st.moves || []).filter(x => x.id !== m.id) })}><Ico3 n="wastebasket" s={22}/></IconBtn></div>)}</div>}
     <p className="mut" style={{ fontSize: 13 }}>{t('walletHint')}</p>
     {mv && <Modal onClose={() => setMv(null)}><h3>{t('walletTransfer')}</h3><div className="grid">
       <div className="row"><select value={mv.from} onChange={e => setMv({ ...mv, from: e.target.value })}>{ws.map(w => <option key={w.id} value={w.id}>{w.name}</option>)}</select><span style={{ flex: '0 0 auto', alignSelf: 'center' }}>→</span><select value={mv.to} onChange={e => setMv({ ...mv, to: e.target.value })}>{ws.map(w => <option key={w.id} value={w.id}>{w.name}</option>)}</select></div>
@@ -110,13 +111,13 @@ export function ChallengesSection() {
   const won = list.filter(c => c.result === 'won').length;
   const start = c => { setSt({ ...st, challenges: [...list, { id: uid(), kind: c.kind, cat: c.cat || '', limit: +c.limit || 0, days: +c.days || 7, start: today(), at: Date.now() }] }); setNw(null); };
   const Card = ({ ch, s }) => <div className={'card chal ' + s.state}>
-    <div className="row" style={{ alignItems: 'center' }}><span className="itm" style={{ flex: 3, minWidth: 0 }}><Ico3 n={s.state === 'won' ? 'trophy' : s.state === 'lost' ? 'bullseye' : 'fire'} s={34} /><b>{chTitle(ch, t, cn, money)}</b></span><IconBtn label={t('del')} onClick={() => setDel(ch)}><X size={16} /></IconBtn></div>
+    <div className="row" style={{ alignItems: 'center' }}><span className="itm" style={{ flex: 3, minWidth: 0 }}><Ico3 n={s.state === 'won' ? 'trophy' : s.state === 'lost' ? 'bullseye' : 'fire'} s={34} /><b>{chTitle(ch, t, cn, money)}</b></span><IconBtn label={t('del')} onClick={() => setDel(ch)}><Ico3 n="wastebasket" s={22}/></IconBtn></div>
     {s.state === 'active' && <><div style={{ margin: '10px 0 4px' }}><Bar pct={s.day / s.days * 100} /></div><small className="mut">{t('chDay').replace('{d}', s.day).replace('{n}', s.days)}{ch.kind === 'cap' ? ' · ' + money(s.spent) + ' / ' + money(ch.limit) : ''}</small></>}
-    {s.state === 'won' && <div className="pill ok" style={{ marginTop: 8 }}>{t('chWon')}</div>}
+    {s.state === 'won' && <div className="pill ok" style={{ marginTop: 8 }}><Ico3 n="trophy" s={18}/> {t('chWon')}</div>}
     {s.state === 'lost' && <div className="pill b" style={{ marginTop: 8 }}>{t('chLost')}</div>}
   </div>;
   return <div style={{ marginBottom: 18 }}>
-    <div className="row" style={{ alignItems: 'center', marginBottom: 10 }}><h3 style={{ margin: 0, flex: 1 }} className="itm"><Ico3 n="fire" s={26} /> {t('challenges')}{won > 0 && <small className="mut"> · 🏆 {won}</small>}</h3><button className="btn" style={{ flex: '0 0 auto' }} onClick={() => setNw({ kind: 'nocat', cat: 'Restaurants & Takeaway', days: 7, limit: '' })}>{t('chNew')}</button></div>
+    <div className="row" style={{ alignItems: 'center', marginBottom: 10 }}><h3 style={{ margin: 0, flex: 1 }} className="itm"><Ico3 n="fire" s={26} /> {t('challenges')}{won > 0 && <small className="mut"> · <Ico3 n="trophy" s={16}/> {won}</small>}</h3><button className="btn" style={{ flex: '0 0 auto' }} onClick={() => setNw({ kind: 'nocat', cat: 'Restaurants & Takeaway', days: 7, limit: '' })}>{t('chNew')}</button></div>
     {!list.length && <div className="card"><p className="mut" style={{ margin: 0 }}>{t('chEmpty')}</p><div className="row" style={{ marginTop: 10, flexWrap: 'wrap' }}>{PRESETS.slice(0, 3).map((p, i) => <button key={i} className="btn sec" onClick={() => start(p)}>{chTitle(p, t, cn, money)}</button>)}</div></div>}
     <div className="grid two">{active.map(r => <Card key={r.ch.id} {...r} />)}{past.map(r => <Card key={r.ch.id} {...r} />)}</div>
     {nw && <Modal onClose={() => setNw(null)}><h3>{t('chNew')}</h3><div className="grid">
@@ -145,7 +146,6 @@ export function StreakCard() {
 }
 
 /* ======================= category look: icon + colour ======================= */
-export const CATPICK = ['shopping-cart', 'fish', 'red-apple', 'hamburger', 'pizza', 'hot-beverage', 'automobile', 'fuel-pump', 'airplane', 'house', 'light-bulb', 'mobile-phone', 'shopping-bags', 't-shirt', 'lipstick', 'pill', 'baby-bottle', 'dog-face', 'graduation-cap', 'books', 'clapper-board', 'video-game', 'soccer-ball', 'wrapped-gift', 'party-popper', 'toolbox', 'credit-card', 'bank', 'gem-stone', 'package'];
 export const CATCOLS = ['#1E9E73', '#2BA3B8', '#4F6BED', '#8E6BBF', '#E58BA6', '#D64550', '#E0982B', '#F2C94C', '#96C36A', '#5FB7D4', '#B07CD8', '#7C8AA5'];
 export function CatLook({ value, onPick, onClose }) {
   const { t } = useContext(Ctx);
@@ -231,7 +231,7 @@ export function LockSettings() {
     <p className="mut" style={{ marginTop: 0, fontSize: 13 }}>{t('lockHint')}{!user ? ' ' + t('lockHintLocal') : ''}</p>
     {!cfg ? <button className="btn" onClick={() => setStep('new')}>{t('lockTurnOn')}</button> : <div className="grid">
       <label className="row" style={{ alignItems: 'center' }}><span style={{ flex: 2 }}>{t('lockAfter')}</span><select value={cfg.after} onChange={e => save({ ...cfg, after: +e.target.value })}><option value={0}>{t('lockNow')}</option><option value={60}>1 {t('minute')}</option><option value={300}>5 {t('minutes')}</option></select></label>
-      {canBio && (cfg.bio ? <button className="btn sec" onClick={() => save({ ...cfg, bio: '' })}><Fingerprint size={16} /> {t('lockBioOff')}</button> : <button className="btn sec" onClick={addBio}><Fingerprint size={16} /> {t('lockBioAdd')}</button>)}
+      {canBio && (cfg.bio ? <button className="btn sec" onClick={() => save({ ...cfg, bio: '' })}><Ico3 n="locked-with-key" s={20}/> {t('lockBioOff')}</button> : <button className="btn sec" onClick={addBio}><Ico3 n="locked-with-key" s={20}/> {t('lockBioAdd')}</button>)}
       <button className="btn sec danger" onClick={() => setStep('off')}>{t('lockTurnOff')}</button></div>}
     {step && step !== 'bio' && <Modal onClose={() => setStep(null)}><h3 style={{ textAlign: 'center' }}>{t(step === 'new' ? 'lockNewPin' : step === 'confirm' ? 'lockConfirmPin' : 'lockEnter')}</h3>
       {step === 'new' && <div className="seg" style={{ marginBottom: 10 }}>{[4, 6].map(n => <button key={n} className={len === n ? 'on' : ''} onClick={() => setLen(n)}>{n} {t('lockDigits')}</button>)}</div>}

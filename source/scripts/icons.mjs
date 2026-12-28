@@ -1,7 +1,7 @@
 // Builds the 3D icon set (Fluent Emoji 3D, MIT) and the app icons.
-// Usage: node scripts/icons.mjs <folder with the downloaded *_3d.png files>
+// Usage: npm pack @lobehub/fluent-emoji-3d, unpack it, then: node scripts/icons.mjs <its assets folder>
 import sharp from 'sharp';
-import { readdirSync, mkdirSync } from 'node:fs';
+import { readFileSync, mkdirSync } from 'node:fs';
 import { join } from 'node:path';
 
 const src = process.argv[2];
@@ -9,17 +9,16 @@ if (!src) { console.error('pass the emoji folder'); process.exit(1); }
 const out = 'public/icons/3d';
 mkdirSync(out, { recursive: true });
 
-for (const f of readdirSync(src).filter(f => f.endsWith('_3d.png'))) {
-  const name = f.replace('_3d.png', '').replace(/_/g, '-');
-  await sharp(join(src, f)).resize(96, 96).webp({ quality: 82, alphaQuality: 90 }).toFile(join(out, name + '.webp'));
-}
+// scripts/icons.json: our name -> emoji code. To add an icon, add a line there and run this again.
+const list = JSON.parse(readFileSync(new URL('icons.json', import.meta.url), 'utf8'));
+for (const [name, code] of Object.entries(list)) await sharp(join(src, code + '.webp')).resize(160, 160).webp({ quality: 84, alphaQuality: 92 }).toFile(join(out, name + '.webp'));
 
 // App icon: navy gradient tile + 3D money bag
 const bg = size => Buffer.from(`<svg xmlns="http://www.w3.org/2000/svg" width="${size}" height="${size}">
   <defs><linearGradient id="g" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#1B2E66"/><stop offset="1" stop-color="#0B1430"/></linearGradient>
   <radialGradient id="r" cx=".5" cy=".42" r=".5"><stop offset="0" stop-color="#E0982B" stop-opacity=".35"/><stop offset="1" stop-color="#E0982B" stop-opacity="0"/></radialGradient></defs>
   <rect width="100%" height="100%" fill="url(#g)"/><rect width="100%" height="100%" fill="url(#r)"/></svg>`);
-const bag = join(src, 'money_bag_3d.png');
+const bag = join(src, '1f4b0.webp');
 for (const [file, size, k] of [['icon-192.png', 192, .68], ['icon-512.png', 512, .68], ['icon-maskable-512.png', 512, .52], ['favicon-64.png', 64, .78]]) {
   const s = Math.round(size * k);
   const fg = await sharp(bag).resize(s, s).toBuffer();
