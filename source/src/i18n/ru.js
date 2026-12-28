@@ -2,6 +2,7 @@
 export default {
   cats: { 'Family Transfers': 'Переводы семье', 'Groceries': 'Продукты', 'Fish & Seafood': 'Рыба и морепродукты', 'Vegetables & Fruits': 'Овощи и фрукты', 'Restaurants & Takeaway': 'Рестораны и доставка', 'Transportation': 'Транспорт', 'Housing': 'Жильё', 'Utilities': 'Коммунальные услуги', 'Shopping': 'Покупки', 'Healthcare': 'Здоровье', 'Entertainment': 'Развлечения', 'Tabby Installments': 'Рассрочка Tabby', 'Other': 'Другое' },
   ui: {
+    'p_Tabby Card':"Карта Tabby",tabInst:"Рассрочка (ссылка)",tabCard:"Карта Tabby",tcBill:"Счёт карты Tabby",paidFirst:"Первый платёж уже внесён",buyDate:"Дата покупки",
     savePlan:"План накоплений",remit:"Перевод домой",salaryQ:"Зарплата пришла?",salaryBody:"Начните новый месяц с этого дня.",salaryToday:"Пришла сегодня",salaryOther:"Другой день",salaryTitle:"Зарплата пришла",salaryDate:"В какой день она пришла?",salaryNew:"Новый месяц",salaryGo:"Начать новый месяц",salaryUndo:"Вернуть обычный день",salaryDone:"Новый месяц начат",salaryHint:"Зарплата пришла раньше или позже? Укажите настоящий день.",
     debts: 'Долги',
     debtsSub: 'Деньги, которые вы дали или взяли в долг',

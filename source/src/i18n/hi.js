@@ -2,6 +2,7 @@
 export default {
   cats: { 'Family Transfers': 'परिवार को पैसे', 'Groceries': 'किराना', 'Fish & Seafood': 'मछली और सीफ़ूड', 'Vegetables & Fruits': 'सब्ज़ियाँ और फल', 'Restaurants & Takeaway': 'रेस्टोरेंट और टेकअवे', 'Transportation': 'आना-जाना', 'Housing': 'घर का किराया', 'Utilities': 'बिजली-पानी के बिल', 'Shopping': 'शॉपिंग', 'Healthcare': 'सेहत', 'Entertainment': 'मनोरंजन', 'Tabby Installments': 'Tabby किस्तें', 'Other': 'अन्य' },
   ui: {
+    'p_Tabby Card':"Tabby कार्ड",tabInst:"किस्तें (लिंक)",tabCard:"Tabby कार्ड",tcBill:"Tabby कार्ड का बिल",paidFirst:"पहली किस्त दे चुका/चुकी हूँ",buyDate:"ख़रीद की तारीख़",
     savePlan:"बचत प्लान",remit:"घर पैसे भेजें",salaryQ:"क्या तनख़्वाह आ गई?",salaryBody:"जिस दिन आई, उसी दिन से नया महीना शुरू करें।",salaryToday:"आज आई",salaryOther:"कोई और दिन",salaryTitle:"तनख़्वाह आ गई",salaryDate:"किस दिन आई?",salaryNew:"नया महीना",salaryGo:"नया महीना शुरू करें",salaryUndo:"सामान्य दिन पर लौटें",salaryDone:"नया महीना शुरू हुआ",salaryHint:"इस बार तनख़्वाह जल्दी या देर से आई? असली दिन चुनें।",
     debts: 'उधार',
     debtsSub: 'जो पैसे आपने उधार दिए या लिए',

@@ -64,11 +64,12 @@ export function walletBalances(st, records) {
   const ws = st.wallets || [], def = st.defWallet || (ws[0] && ws[0].id), out = {};
   for (const w of ws) out[w.id] = +w.start || 0;
   for (const x of records || []) {
-    if (x.deleted || !(x.amount > 0)) continue;
+    if (x.deleted || !(x.amount > 0) || (x.pay === 'Tabby Card' && x.type === 'expense')) continue;   // card purchases leave the wallet when the bill is paid
     const id = x.wallet && out[x.wallet] !== undefined ? x.wallet : def, w = ws.find(v => v.id === id);
     if (!w || (w.since && x.date < w.since)) continue;
     out[id] += x.type === 'income' ? +x.amount : -x.amount;
   }
+  for (const p of (st.tcard && st.tcard.pays) || []) { const id = out[p.w] !== undefined ? p.w : def, w = ws.find(v => v.id === id); if (w && !(w.since && p.date < w.since)) out[id] -= +p.a || 0; }
   for (const m of st.moves || []) {
     if (out[m.from] !== undefined) out[m.from] -= +m.amount || 0;
     if (out[m.to] !== undefined) out[m.to] += +m.amount || 0;

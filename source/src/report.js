@@ -1,4 +1,5 @@
 // Weekly / monthly report: the numbers (pure, tested) and a tiny one-page PDF writer.
+import { cardDue } from './tcard.js';
 import { cyc, today, addDays2, daysBetween, sum, pStart, pEnd, curPeriod, shiftMonth, pending, recDate } from './core.js';
 import { effBudget } from './money-tools.js';
 
@@ -45,6 +46,7 @@ export function reportData(records, r, st = {}, now = today()) {
 
   // next 7 days: Tabby installments and recurring payments
   const end = addDays2(now, 7), soon = [];
+  for (const b of cardDue(st.tcard, records, 7, now)) if (b.due >= now) soon.push({ date: b.due, name: 'Tabby Card', amount: b.left, kind: 'tabby' });
   for (const x of pending(st.plans || [])) if (x.date <= end) soon.push({ date: x.date, name: x.plan.name + ' (' + (x.i + 1) + '/' + x.plan.n + ')', amount: x.amount, kind: 'tabby' });
   for (const rr of (st.rec || []).filter(q => q.active && (q.type || 'expense') === 'expense')) {
     const m = now.slice(0, 7);
