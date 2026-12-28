@@ -5,6 +5,7 @@
 // bundle (live updates, file storage, edge functions): about 95 KB less to download on every visit.
 import { AuthClient } from '@supabase/auth-js';
 import { PostgrestClient } from '@supabase/postgrest-js';
+import { syncSettings } from './merge.js';
 
 const SUPABASE_URL = 'https://xttlmmpukazdyslmfmea.supabase.co';
 const SUPABASE_KEY = 'sb_publishable_Mzq1H96VdmNOk7kQqNxRfA_3sfIAumo'; // publishable key: meant to be in the app
@@ -28,20 +29,22 @@ export const sb = { auth, from: t => rest.from(t), rpc: (fn, args) => rest.rpc(f
 // Fields that stay on this phone only (receipt images live in IndexedDB, not in the cloud).
 const strip = r => { const { synced, hasReceipt, receipt, ...d } = r; return d; };
 const PAGE = 1000;
+const settingsStore = uid => ({
+  async read() { const { data, error } = await sb.from('settings').select('data,updated_at').maybeSingle(); if (error) throw error; return data && { data: data.data, at: Number(data.updated_at) }; },
+  async insert(v) { const { error } = await sb.from('settings').insert({ user_id: uid, data: v, updated_at: v.updatedAt }); if (error && error.code !== '23505') throw error; return !error; },   // 23505: another device was first
+  async update(v, at) { const { data, error } = await sb.from('settings').update({ data: v, updated_at: v.updatedAt }).eq('user_id', uid).eq('updated_at', at).select('updated_at'); if (error) throw error; return data.length > 0; },
+});
 
 /**
  * One sync round: send what changed here, then fetch what changed on the server since `cursor`.
  * Returns { records, settings, cursor }. Pulls overlap by a minute so a row committed a little late
  * is never missed; duplicates are harmless because the newest updatedAt wins on both sides.
+ * Settings are one JSON, so they are merged item by item instead (merge.js).
  */
-export async function syncCloud({ uid, pending, settings, settingsDirty, cursor }) {
+export async function syncCloud({ uid, pending, settings, settingsDirty, settingsBase, settingsTried, onSettingsTry, cursor }) {
   for (let i = 0; i < pending.length; i += 500) {
     const rows = pending.slice(i, i + 500).map(r => ({ user_id: uid, id: r.id, data: strip(r), updated_at: r.updatedAt || Date.now(), deleted: !!r.deleted }));
     const { error } = await sb.from('transactions').upsert(rows, { onConflict: 'user_id,id' });
-    if (error) throw error;
-  }
-  if (settings && settingsDirty) {
-    const { error } = await sb.from('settings').upsert({ user_id: uid, data: settings, updated_at: settings.updatedAt || Date.now() }, { onConflict: 'user_id' });
     if (error) throw error;
   }
   let since = cursor ? new Date(Date.parse(cursor) - 60e3).toISOString() : '1970-01-01T00:00:00Z', max = cursor || null;
@@ -54,9 +57,8 @@ export async function syncCloud({ uid, pending, settings, settingsDirty, cursor 
     if (data.length) { since = data[data.length - 1].server_at; if (!max || since > max) max = since; }
     if (data.length < PAGE) break;
   }
-  const { data: s, error: se } = await sb.from('settings').select('data,updated_at').maybeSingle();
-  if (se) throw se;
-  return { records, settings: s ? { ...s.data, updatedAt: Number(s.updated_at) } : null, cursor: max };
+  const merged = await syncSettings(settingsStore(uid), { local: settings, base: settingsBase, dirty: settingsDirty, tried: settingsTried, onTry: onSettingsTry });
+  return { records, settings: merged, cursor: max };
 }
 
 export const deleteAccount = async () => { const { error } = await sb.rpc('delete_my_account'); if (error) throw error; };

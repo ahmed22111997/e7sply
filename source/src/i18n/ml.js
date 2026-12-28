@@ -2,7 +2,7 @@
 export default {
   cats: { 'Family Transfers': 'കുടുംബത്തിന് അയച്ചത്', 'Groceries': 'പലചരക്ക്', 'Fish & Seafood': 'മീനും കടൽവിഭവങ്ങളും', 'Vegetables & Fruits': 'പച്ചക്കറിയും പഴങ്ങളും', 'Restaurants & Takeaway': 'ഹോട്ടലും ടേക്ക്‌അവേയും', 'Transportation': 'യാത്ര', 'Housing': 'താമസം', 'Utilities': 'ബില്ലുകൾ', 'Shopping': 'ഷോപ്പിംഗ്', 'Healthcare': 'ആരോഗ്യം', 'Entertainment': 'വിനോദം', 'Tabby Installments': 'Tabby തവണകൾ', 'Other': 'മറ്റുള്ളവ' },
   ui: {
-    remit:"വീട്ടിലേക്ക് അയയ്ക്കുക",salaryQ:"ശമ്പളം വന്നോ?",salaryBody:"വന്ന ദിവസം മുതൽ പുതിയ മാസം തുടങ്ങുക.",salaryToday:"ഇന്ന് വന്നു",salaryOther:"മറ്റൊരു ദിവസം",salaryTitle:"ശമ്പളം വന്നു",salaryDate:"ഏത് ദിവസമാണ് വന്നത്?",salaryNew:"പുതിയ മാസം",salaryGo:"പുതിയ മാസം തുടങ്ങുക",salaryUndo:"പതിവ് ദിവസത്തിലേക്ക് മടങ്ങുക",salaryDone:"പുതിയ മാസം തുടങ്ങി",salaryHint:"ഇത്തവണ ശമ്പളം നേരത്തെയോ വൈകിയോ വന്നോ? ശരിയായ ദിവസം വെക്കുക.",
+    savePlan:"സമ്പാദ്യ പ്ലാൻ",remit:"വീട്ടിലേക്ക് അയയ്ക്കുക",salaryQ:"ശമ്പളം വന്നോ?",salaryBody:"വന്ന ദിവസം മുതൽ പുതിയ മാസം തുടങ്ങുക.",salaryToday:"ഇന്ന് വന്നു",salaryOther:"മറ്റൊരു ദിവസം",salaryTitle:"ശമ്പളം വന്നു",salaryDate:"ഏത് ദിവസമാണ് വന്നത്?",salaryNew:"പുതിയ മാസം",salaryGo:"പുതിയ മാസം തുടങ്ങുക",salaryUndo:"പതിവ് ദിവസത്തിലേക്ക് മടങ്ങുക",salaryDone:"പുതിയ മാസം തുടങ്ങി",salaryHint:"ഇത്തവണ ശമ്പളം നേരത്തെയോ വൈകിയോ വന്നോ? ശരിയായ ദിവസം വെക്കുക.",
     debts: 'കടങ്ങൾ',
     debtsSub: 'നിങ്ങൾ കൊടുത്തതോ വാങ്ങിയതോ ആയ കടം',
     debtOwedToMe: 'എനിക്ക് കിട്ടാനുള്ളത്',
