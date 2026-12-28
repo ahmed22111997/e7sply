@@ -1,6 +1,5 @@
 // "Saving plan": pick how much to keep from the budget, see what to trim, and follow it during the month. Loaded when opened.
 import React, { useContext, useMemo, useState } from 'react';
-import { Check } from 'lucide-react';
 import { Ctx, Ico3, PageHead, Empty, Bar } from './ui.jsx';
 import { usual, buildPlan, applyPlan, stopPlan, progress, monthsTo } from './saveplan.js';
 import { planText } from './saveplan-strings.js';
@@ -59,6 +58,6 @@ export default function SavePlanPage() {
             {x.fixed ? <span className="tag">{L.fixed}</span> : (plan.need > 0 || x.lock) && <label className="sp-l"><input type="checkbox" checked={x.lock} onChange={e => setLock(e.target.checked ? [...lock, x.n] : lock.filter(n => n !== x.n))} /><small>{L.keep}</small></label>}</div>)}</div></>}
       </div>
       {plan.rows.some(x => x.cut > 0) && <p className="mut" style={{ fontSize: 13 }}>{L.note}</p>}</>}
-    <div className="row"><button className="btn" disabled={bad} onClick={() => { setSt(applyPlan(st, { amt: save, goal, lock, rows: plan.rows })); setAmt(String(save)); setEdit(false); notify(L.started); scrollTo(0, 0); }}><Check size={16} /> {L.start}</button>
+    <div className="row"><button className="btn" disabled={bad} onClick={() => { setSt(applyPlan(st, { amt: save, goal, lock, rows: plan.rows })); setAmt(String(save)); setEdit(false); notify(L.started); scrollTo(0, 0); }}><Ico3 n="rocket" s={20}/> {L.start}</button>
       {p && <button className="btn sec" onClick={() => { setAmt(String(p.amt)); setGoal(p.goal); setLock(p.lock || []); setEdit(false); }}>{t('cancel')}</button>}</div></div>;
 }

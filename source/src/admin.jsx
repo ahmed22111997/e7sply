@@ -2,7 +2,6 @@
 // Every number comes from admin_* functions in supabase/schema.sql, which return nothing unless
 // profiles.is_admin is true for the signed-in account. Nobody's transactions are shown here.
 import React, { useState, useEffect, useContext, useCallback } from 'react';
-import { RefreshCw, Search, Mail, Check, Trash2, Send } from 'lucide-react';
 import { Ctx, Ico3, PageHead, Modal } from './ui.jsx';
 import { sb } from './cloud.js';
 
@@ -49,7 +48,7 @@ export default function AdminPage({ ChartBox }) {
   const fmtD = d => (d ? String(d).slice(0, 10) : L.never);
   const Tile = ({ k, v, warn }) => <div className={'card kpi' + (warn && v > 0 ? ' warnk' : '')}><div><small>{L[k]}</small><b>{n(v)}</b></div></div>;
   const Breakdown = ({ title, rows }) => { const max = Math.max(1, ...rows.map(r => r.n)); return <div className="card"><h3>{title}</h3>{rows.length ? rows.slice(0, 8).map(r => <div key={r.k} className="brow"><span>{r.k}</span><div className="bar"><i style={{ width: r.n / max * 100 + '%' }} /></div><b>{n(r.n)}</b></div>) : <p className="mut">{L.none}</p>}</div>; };
-  return <div className="admin-page"><PageHead icon="crown" title={L.title} sub={L.sub}><button className="btn sec" style={{ flex: '0 0 auto' }} onClick={load} disabled={busy}><RefreshCw size={16} className={busy ? 'spin' : ''} /> {L.refresh}</button></PageHead>
+  return <div className="admin-page"><PageHead icon="crown" title={L.title} sub={L.sub}><button className="btn sec" style={{ flex: '0 0 auto' }} onClick={load} disabled={busy}><span className={busy ? 'spin' : ''} style={{ display: 'inline-flex' }}><Ico3 n="refresh" s={20}/></span> {L.refresh}</button></PageHead>
     <p className="mut" style={{ fontSize: 12, marginTop: -6 }}>{L.privacy}</p>
     {stats && <div className="grid kpis">{['users', 'new7', 'new30', 'active7', 'active30', 'tx', 'pro', 'reports'].map(k => <Tile key={k} k={k} v={stats[k]} />)}<Tile k="feedbackNew" v={stats.feedback} warn /><Tile k="errors" v={stats.errors} warn /></div>}
     {daily.length > 0 && <div className="card" style={{ margin: '14px 0' }}><h3>{L.chart}</h3><ChartBox type="bar" data={{ labels: daily.map(d => String(d.d).slice(5)), datasets: [
@@ -59,8 +58,8 @@ export default function AdminPage({ ChartBox }) {
       <Breakdown title={L.features} rows={Object.entries(bd.features || {}).map(([k, v]) => ({ k: L['f_' + k] || k, n: v })).sort((a, b) => b.n - a.n)} />
       <Breakdown title={L.langs} rows={bd.langs || []} /><Breakdown title={L.curs} rows={bd.curs || []} /><Breakdown title={L.providers} rows={bd.providers || []} /></div>}
     <div className="card" style={{ marginBottom: 14 }}><div className="row" style={{ alignItems: 'center' }}><h3 style={{ margin: 0, flex: 1 }}>{L.list} <small className="mut">({n(users.total)})</small></h3></div>
-      <div className="row" style={{ margin: '10px 0' }}><span className="search"><Search size={16} /><input value={q} onChange={e => setQ(e.target.value)} placeholder={L.search} dir="ltr" /></span></div>
-      <div style={{ overflowX: 'auto' }}><table className="utable"><thead><tr><th>Email</th><th>{L.joined}</th><th>{L.last}</th><th>{L.tx}</th><th>🌐</th><th>{L.plan}</th></tr></thead><tbody>
+      <div className="row" style={{ margin: '10px 0' }}><span className="search"><Ico3 n="magnifier" s={20}/><input value={q} onChange={e => setQ(e.target.value)} placeholder={L.search} dir="ltr" /></span></div>
+      <div style={{ overflowX: 'auto' }}><table className="utable"><thead><tr><th>Email</th><th>{L.joined}</th><th>{L.last}</th><th>{L.tx}</th><th><Ico3 n="globe-with-meridians" s={20}/></th><th>{L.plan}</th></tr></thead><tbody>
         {users.rows.map(u => <tr key={u.id}><td dir="ltr" style={{ maxWidth: 240, overflowWrap: 'anywhere' }}>{u.email}{u.is_admin && <span className="tag">{L.admin}</span>}{u.provider !== 'email' && <span className="tag">{u.provider}</span>}</td>
           <td>{fmtD(u.created_at)}</td><td title={lastOf(u) || ''}>{ago(lastOf(u), lang) || L.never}</td><td>{n(u.tx)}</td><td>{u.lang || '—'} · {u.cur || 'AED'}</td>
           <td><select value={u.plan} onChange={e => setPlan(u, e.target.value)} style={{ minWidth: 80 }}><option value="free">free</option><option value="pro">pro</option></select></td></tr>)}
@@ -72,15 +71,15 @@ export default function AdminPage({ ChartBox }) {
         <div className="seg" style={{ flex: '0 0 auto' }}><button className={fbNew ? 'on' : ''} onClick={() => { setFbNew(true); loadFb(true); }}>{L.fbNew}</button><button className={!fbNew ? 'on' : ''} onClick={() => { setFbNew(false); loadFb(false); }}>{L.fbAll}</button></div></div>
         {!fb.length && <p className="mut">{L.none}</p>}
         {fb.map(f => <div key={f.id} className={'fbrow ' + f.status}><div className="row" style={{ alignItems: 'center' }}><span className={'tag ' + f.kind}>{L[f.kind]}</span><small className="mut" style={{ flex: 1 }}>{ago(f.created_at, lang)}{f.lang ? ' · ' + f.lang : ''}</small>
-          {f.email && <a className="btn sec icon" href={'mailto:' + f.email + '?subject=' + encodeURIComponent('SpendWise')} aria-label={L.reply} title={L.reply}><Mail size={15} /></a>}
-          <button className="btn sec icon" aria-label={f.status === 'new' ? L.done : L.reopen} title={f.status === 'new' ? L.done : L.reopen} onClick={() => fbSet(f, f.status === 'new' ? 'done' : 'new')}><Check size={15} /></button></div>
+          {f.email && <a className="btn sec icon" href={'mailto:' + f.email + '?subject=' + encodeURIComponent('SpendWise')} aria-label={L.reply} title={L.reply}><Ico3 n="email" s={20}/></a>}
+          <button className="btn sec icon" aria-label={f.status === 'new' ? L.done : L.reopen} title={f.status === 'new' ? L.done : L.reopen} onClick={() => fbSet(f, f.status === 'new' ? 'done' : 'new')}><Ico3 n="check-mark-button" s={20}/></button></div>
           <p dir="auto" style={{ margin: '6px 0 0', whiteSpace: 'pre-wrap' }}>{f.message}</p>{f.email && <small className="mut" dir="ltr">{f.email}</small>}</div>)}</div>
-      <div className="card"><div className="row" style={{ alignItems: 'center' }}><h3 style={{ margin: 0, flex: 1 }} className="itm"><Ico3 n="toolbox" s={24} /> {L.err}</h3>{errs.length > 0 && <button className="btn sec" style={{ flex: '0 0 auto' }} onClick={() => setAsk(true)}><Trash2 size={15} /> {L.clear}</button>}</div>
+      <div className="card"><div className="row" style={{ alignItems: 'center' }}><h3 style={{ margin: 0, flex: 1 }} className="itm"><Ico3 n="toolbox" s={24} /> {L.err}</h3>{errs.length > 0 && <button className="btn sec" style={{ flex: '0 0 auto' }} onClick={() => setAsk(true)}><Ico3 n="wastebasket" s={20}/> {L.clear}</button>}</div>
         {!errs.length && <p className="mut">{L.none}</p>}
         {errs.map(e => <details key={e.id} className="errrow"><summary><b dir="ltr">{e.message}</b><small className="mut"> · {e.count} {L.times} · {ago(e.last_at, lang)}</small></summary>
           <pre dir="ltr">{e.url}{'\n'}{e.ver}{'\n'}{e.ua}{'\n\n'}{e.stack}</pre></details>)}</div></div>
     <div className="card" style={{ marginTop: 14 }}><h3 className="itm"><Ico3 n="envelope-with-arrow" s={24} /> {L.mail}</h3><p className="mut" style={{ marginTop: 0 }}>{L.mailHint}</p>
-      <button className="btn sec" onClick={testMail}><Send size={15} /> {L.mailSend}</button>{mail && <p className="mut" style={{ marginBottom: 0 }}>{mail}</p>}</div>
-    {ask && <Modal onClose={() => setAsk(false)}><h3>{L.clearQ}</h3><div className="row" style={{ justifyContent: 'flex-end' }}><button className="btn sec" onClick={() => setAsk(false)}>✕</button><button className="btn red" onClick={async () => { await sb.rpc('admin_errors_clear'); setErrs([]); setAsk(false); setStats(x => x && { ...x, errors: 0 }); }}>{L.clear}</button></div></Modal>}
+      <button className="btn sec" onClick={testMail}><Ico3 n="envelope-with-arrow" s={20}/> {L.mailSend}</button>{mail && <p className="mut" style={{ marginBottom: 0 }}>{mail}</p>}</div>
+    {ask && <Modal onClose={() => setAsk(false)}><h3>{L.clearQ}</h3><div className="row" style={{ justifyContent: 'flex-end' }}><button className="btn sec" onClick={() => setAsk(false)}><Ico3 n="cross-mark" s={16}/></button><button className="btn red" onClick={async () => { await sb.rpc('admin_errors_clear'); setErrs([]); setAsk(false); setStats(x => x && { ...x, errors: 0 }); }}>{L.clear}</button></div></Modal>}
   </div>;
 }

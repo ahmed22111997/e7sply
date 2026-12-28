@@ -14,10 +14,9 @@ aside{width:236px;background:linear-gradient(180deg,var(--navy2) 0%,var(--navy) 
 aside h1{color:#fff;font-size:21px;margin:0 6px 20px;font-weight:700;display:flex;align-items:center;gap:10px}aside h1 b,.brand b{color:var(--ac)}
 aside h1 img{border-radius:9px}
 .nav{display:flex;align-items:center;gap:12px;padding:10px 12px;border-radius:12px;border:0;background:none;cursor:pointer;color:inherit;text-align:start;transition:background .2s,color .2s}
-.nav svg{opacity:.85}
+.nav img{transition:transform .2s}.nav:hover img{transform:scale(1.12)}
 .nav:hover{background:rgba(255,255,255,.08);color:#fff}
 .nav.on{background:linear-gradient(135deg,var(--ac2),var(--ac));color:#1B1403;font-weight:600;box-shadow:0 4px 14px rgba(224,152,43,.35)}
-.nav.on svg{opacity:1}
 .sync{display:flex;align-items:center;gap:8px;width:100%;font-size:12px;padding:9px 12px;border-radius:12px;background:rgba(255,255,255,.08);border:0;color:inherit;cursor:pointer;text-align:start;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
 .sync i{width:8px;height:8px;border-radius:50%;flex:0 0 auto;background:var(--ok);box-shadow:0 0 0 3px rgba(30,158,115,.25)}
 .sync.warn i{background:var(--warn);box-shadow:0 0 0 3px rgba(224,152,43,.25)}
@@ -299,8 +298,8 @@ aside>*{flex:0 0 auto}
   .kpis>:nth-child(2),.moregrid>:nth-child(2){animation-delay:.05s}.kpis>:nth-child(3),.moregrid>:nth-child(3){animation-delay:.1s}.kpis>:nth-child(n+4),.moregrid>:nth-child(n+4){animation-delay:.15s}
   .bar i{animation:fill .8s cubic-bezier(.2,.8,.2,1) .1s backwards;transform-origin:left}[dir=rtl] .bar i{transform-origin:right}
   /* icons answer the tap */
-  .tb.on svg,.nav.on svg{animation:hop .4s cubic-bezier(.3,1.6,.5,1)}
-  .fab{transition:transform .15s}.fab svg{animation:spinin .45s cubic-bezier(.2,.8,.2,1)}
+  .tb.on img,.nav.on img{animation:hop .4s cubic-bezier(.3,1.6,.5,1)}
+  .fab{transition:transform .15s}.fab img{animation:spinin .45s cubic-bezier(.2,.8,.2,1)}
   .phead img{animation:hop .5s cubic-bezier(.3,1.6,.5,1) .1s backwards}
   .hero-top img{animation:float 4.5s ease-in-out infinite}
   .modal:not(.login){animation:fadein .18s}
@@ -343,3 +342,9 @@ aside>*{flex:0 0 auto}
 .splist{display:grid}.splist>div{display:flex;align-items:center;gap:10px;padding:10px 0;border-bottom:1px solid var(--bd)}.splist>div:last-child{border-bottom:0;padding-bottom:0}
 .sp-n{flex:1;min-width:0;overflow-wrap:anywhere}.sp-n b{display:block;font-weight:600}.sp-n small{font-size:12.5px}.sp-n .good{color:var(--ok);font-weight:600}.sp-to{white-space:nowrap}
 .sp-l{display:flex;flex-direction:column;align-items:center;gap:3px;cursor:pointer;flex:0 0 auto}.sp-l small{font-size:11.5px;color:var(--mut)}
+
+/* 3D icons everywhere */
+.tb img{filter:grayscale(.3);opacity:.8;transition:filter .2s,opacity .2s,transform .2s}.tb.on img{filter:none;opacity:1;transform:scale(1.12)}
+.btn img{filter:drop-shadow(0 1px 1px rgba(14,27,61,.18))}.btn.icon img[src*=wastebasket]{filter:drop-shadow(0 0 1px rgba(14,27,61,.55))}
+.dark .btn.icon img[src*=wastebasket]{filter:none}
+:is(aside,.dark) img:is([src*=currency-exchange],[src*=graduation-cap],[src*=studio-microphone]){filter:brightness(1.7) drop-shadow(0 0 1px rgba(255,255,255,.7))}

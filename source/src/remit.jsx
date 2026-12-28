@@ -1,6 +1,5 @@
 // "Send home": calculator, offer comparison, transfer log and a monthly reminder. Loaded when opened.
 import React, { useContext, useEffect, useMemo, useState } from 'react';
-import { Plus, X, Trash2, Check } from 'lucide-react';
 import { Ctx, Ico3, PageHead, Modal, IconBtn, Empty } from './ui.jsx';
 import { today } from './core.js';
 import { uid } from './parse.js';
@@ -20,7 +19,7 @@ function LogForm({ L, base, init, people, onSave, onClose }) {
     <div><label className="mut rl" htmlFor="rpaid">{L.paid}</label><input id="rpaid" type="number" min="0" step="0.01" inputMode="decimal" value={f.paid} onChange={s('paid')} /></div>
     <div><label className="mut rl" htmlFor="rgot">{L.got}</label><input id="rgot" type="number" min="0" step="0.01" inputMode="decimal" value={f.got} onChange={s('got')} /></div>
     <div className="row"><input aria-label={L.co} placeholder={L.co} maxLength={60} value={f.co} onChange={s('co')} /><input type="date" aria-label="date" value={f.date} onChange={s('date')} /></div>
-    <button className="btn" disabled={!ok} onClick={() => onSave(f)}><Check size={16} /> {L.save}</button></div></Modal>;
+    <button className="btn" disabled={!ok} onClick={() => onSave(f)}><Ico3 n="check-mark-button" s={20}/> {L.save}</button></div></Modal>;
 }
 
 export default function RemitPage() {
@@ -67,24 +66,24 @@ export default function RemitPage() {
         <div className="offer-in"><label className="ol"><small className="mut">{L.co}</small><input maxLength={60} value={o.n} onChange={setO(i, 'n')} onBlur={() => keep()} /></label>
           <label className="ol"><small className="mut">{L.rate}</small><input type="number" min="0" step="any" inputMode="decimal" value={o.rate} onChange={setO(i, 'rate')} onBlur={() => keep()} /></label>
           <label className="ol"><small className="mut">{L.fee}</small><input type="number" min="0" step="any" inputMode="decimal" value={o.fee} onChange={setO(i, 'fee')} onBlur={() => keep()} /></label>
-          <IconBtn label={L.remove} onClick={() => drop(i)}><X size={16} /></IconBtn></div>
+          <IconBtn label={L.remove} onClick={() => drop(i)}><Ico3 n="wastebasket" s={22}/></IconBtn></div>
         {x && (x.inv ? <div className="alert w" style={{ margin: '10px 0 0' }}>{L.inv}</div> : <div className="offer-out"><div><small className="mut">{L.arrives}</small><b>{f(x.got, cur)}</b>
           {x.loss != null && <small className="mut">{(x.loss >= 0 ? L.loss : L.gain).replace('{x}', f(Math.abs(x.loss), base))}</small>}
           {x.odd && <small className="bad">{L.odd}</small>}
           {top && good[0].got > good[good.length - 1].got && <small className="good">{L.more.replace('{x}', f(good[0].got - good[good.length - 1].got, cur))}</small>}</div>
           {top && <span className="tag">{L.best}</span>}
           <button className="btn sec" onClick={() => open(x)}>{L.logThis}</button></div>)}</div>; })}
-      {offers.length < 8 && <button className="btn sec" onClick={() => setOffers([...offers, blank()])}><Plus size={16} /> {L.add}</button>}
+      {offers.length < 8 && <button className="btn sec" onClick={() => setOffers([...offers, blank()])}><Ico3 n="label" s={20}/> {L.add}</button>}
       <p className="mut" style={{ fontSize: 12.5, marginBottom: 0 }}>{L.only}</p></div>
 
-    <div className="card" style={{ marginBottom: 14 }}><div className="row" style={{ justifyContent: 'space-between', marginBottom: 10 }}><h3 style={{ margin: 0 }}>{L.hist}</h3><button className="btn" style={{ flex: '0 0 auto' }} onClick={() => open(null)}><Plus size={16} /> {L.log}</button></div>
+    <div className="card" style={{ marginBottom: 14 }}><div className="row" style={{ justifyContent: 'space-between', marginBottom: 10 }}><h3 style={{ margin: 0 }}>{L.hist}</h3><button className="btn" style={{ flex: '0 0 auto' }} onClick={() => open(null)}><Ico3 n="plus" s={16}/> {L.log}</button></div>
       {H.all.length === 0 ? <Empty txt={L.none} icon="money-with-wings" /> : <>
         <div className="fxres" style={{ marginTop: 0 }}><small>{L.year.replace('{y}', year)}</small><b>{f(H.total, base)}</b><span>{L.times.replace('{n}', H.count)}</span></div>
         {H.people.length > 1 && <div className="rpeople">{H.people.map(([n, v]) => <span key={n}>{n} <b>{f(v, base)}</b></span>)}</div>}
         <div className="fxlist" style={{ marginTop: 12 }}>{(all ? H.all : H.all.slice(0, 6)).map(x => <div key={x.id} className="rlog"><Ico3 n="money-with-wings" s={28} />
           <div className="rlog-t"><b>{x.remit.to || x.name}</b><small className="mut">{new Date(x.date + 'T00:00:00').toLocaleDateString(locale(lang), { dateStyle: 'medium' })}{x.remit.co ? ' · ' + x.remit.co : ''}</small></div>
           <div className="rlog-a"><b>{f(x.amount, base)}</b>{x.remit.got > 0 && <small className="mut">{f(x.remit.got, x.remit.cur)}</small>}</div>
-          <IconBtn label={t('del')} onClick={() => delTx(x)}><Trash2 size={16} /></IconBtn></div>)}</div>
+          <IconBtn label={t('del')} onClick={() => delTx(x)}><Ico3 n="wastebasket" s={22}/></IconBtn></div>)}</div>
         {!all && H.all.length > 6 && <button className="btn sec" style={{ marginTop: 10 }} onClick={() => setAll(true)}>{t('showMore')}</button>}</>}</div>
 
     <div className="card"><h3 style={{ display: 'flex', alignItems: 'center', gap: 10 }}><Ico3 n="bell" s={26} /> {L.remind}</h3><p className="mut" style={{ fontSize: 13, marginTop: 0 }}>{L.remindHint}</p>
