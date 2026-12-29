@@ -33,6 +33,8 @@ await js(`const d=await new Promise(r=>{const q=indexedDB.open('spendwise',1);q.
 await wait(9000); shot('2-dashboard');
 const pend = await until('const l=(await Capacitor.Plugins.LocalNotifications.getPending()).notifications.map(x=>x.title+" @ "+(x.schedule&&x.schedule.at));return l.length?l:null') || [];
 check('reminders handed to the phone', pend.length >= 7, pend.length + ' ' + pend.slice(0, 3).join(' | '));
+check('no system screen in the way', sh('adb shell dumpsys activity activities').match(/(topResumedActivity|mResumedActivity)[^\n]*/)[0].includes(APP));
+console.log('alarms', sh(`adb shell dumpsys alarm`).split('\n').filter(l => l.includes('LocalNotif') || l.includes('localnotifications')).length);
 await js(`document.querySelectorAll('.tabbar .tb')[3].click()`); await wait(1500); shot('3-more');
 sh('adb shell input keyevent 4');
 check('back closes the sheet', await until('return !document.querySelector(".modal")', 8));

@@ -80,7 +80,7 @@ async function apply(DB, plan) {
     const now = Date.now(), seen = new Set((await DB.get('seenRem')) || []);
     for (const x of (await DB.get('natSched')) || []) if (x.at <= now) seen.add(x.id);   // the phone has shown these already
     const list = plan.filter(r => !seen.has(r.id)), later = list.filter(r => r.at > now).slice(0, 50), due = list.filter(r => r.at <= now);   // iOS keeps at most 64
-    const make = r => ({ id: num(r.id), title: r.title, body: r.body, extra: { url: r.url || '' }, smallIcon: 'ic_stat_spendwise', iconColor: '#E0982B' });
+    const make = r => ({ id: num(r.id), title: r.title, body: r.body, extra: { url: r.url || '' }, smallIcon: 'ic_stat_spendwise', iconColor: '#E0982B', isExactNotification: false });   // to the second is not needed; asking for it opens a settings screen
     if (due.length || later.length) await LN.schedule({ notifications: [...due.map(make), ...later.map(r => ({ ...make(r), schedule: { at: new Date(r.at), allowWhileIdle: true } }))] });
     for (const r of due) seen.add(r.id);
     await DB.set('natSched', later.map(r => ({ id: r.id, at: r.at })));
