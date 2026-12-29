@@ -6,6 +6,7 @@
 import { AuthClient } from '@supabase/auth-js';
 import { PostgrestClient } from '@supabase/postgrest-js';
 import { syncSettings } from './merge.js';
+import { NATIVE, AUTH_BACK, isApple, openUrl } from './native.js';
 
 const SUPABASE_URL = 'https://xttlmmpukazdyslmfmea.supabase.co';
 const SUPABASE_KEY = 'sb_publishable_Mzq1H96VdmNOk7kQqNxRfA_3sfIAumo'; // publishable key: meant to be in the app
@@ -66,6 +67,12 @@ export const deleteAccount = async () => { const { error } = await sb.rpc('delet
 // Sign-in methods switched on in Supabase (Authentication → Sign In / Providers), e.g. { google: true }.
 let provP;
 export const providers = () => provP || (provP = fetch(SUPABASE_URL + '/auth/v1/settings', { headers: { apikey: SUPABASE_KEY } })
-  .then(r => r.json()).then(j => j.external || {}).catch(() => ({})));
+  .then(r => r.json()).then(j => j.external || {})
+  .then(p => (NATIVE && isApple() ? { ...p, google: false } : p)).catch(() => ({})));   // App Store rule 4.8: Google sign-in needs "Sign in with Apple" (or similar) next to it
 // Google: Supabase sends the person to Google and back to this page with a code (PKCE); the auth client finishes the sign-in.
-export const googleSignIn = () => auth.signInWithOAuth({ provider: 'google', options: { redirectTo: location.origin + '/', queryParams: { prompt: 'select_account' } } });
+export const authBack = () => (NATIVE ? AUTH_BACK : location.origin + '/');
+export const googleSignIn = async () => {
+  const r = await auth.signInWithOAuth({ provider: 'google', options: { redirectTo: authBack(), skipBrowserRedirect: NATIVE, queryParams: { prompt: 'select_account' } } });
+  if (NATIVE && !r.error) await openUrl(r.data.url);   // Google refuses to sign in inside an app's own web view
+  return r;
+};

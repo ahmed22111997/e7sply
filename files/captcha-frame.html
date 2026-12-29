@@ -1,0 +1,21 @@
+<!doctype html>
+<html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex"><title>SpendWise</title><style>body{margin:0;background:transparent}</style></head>
+<body><div id="w"></div>
+<script>
+// The bot check for the phone apps. Turnstile only works on this website's address, so the apps show this page in a frame
+// (src/captcha.jsx) and get the one-time token from it. Only the apps' own addresses are answered.
+var q = new URLSearchParams(location.search), o = q.get('o'), ok = ['https://localhost', 'capacitor://localhost'].indexOf(o) >= 0, id;
+function say(t, v) { if (ok && parent !== window) parent.postMessage({ sw: t, v: v }, o); }
+function start() {
+  if (!ok) return;
+  id = turnstile.render('#w', {
+    sitekey: location.hostname === 'localhost' ? '1x00000000000000000000AA' : '0x4AAAAAAHACoktZMnr4ANWW',
+    appearance: 'interaction-only', size: 'flexible', language: q.get('lang') || 'auto', theme: q.get('theme') === 'dark' ? 'dark' : 'light',
+    callback: function (t) { say('token', t); }, 'expired-callback': function () { say('expired'); },
+    'before-interactive-callback': function () { say('ask'); }, 'error-callback': function () { say('dead'); return true; }
+  });
+}
+addEventListener('message', function (e) { if (ok && e.origin === o && e.data === 'reset' && id != null) turnstile.reset(id); });
+</script>
+<script src="https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit" onload="start()" onerror="say('dead')"></script>
+</body></html>

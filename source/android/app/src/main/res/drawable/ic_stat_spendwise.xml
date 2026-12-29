@@ -1,0 +1,4 @@
+<!-- the small white icon in the status bar: a money bag -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android" android:width="24dp" android:height="24dp" android:viewportWidth="24" android:viewportHeight="24">
+    <path android:fillColor="#FFFFFFFF" android:pathData="M8,2h8l-2,4h-4zM9.5,7h5c4,3 6,6.5 6,10c0,3 -2,5 -5,5h-7c-3,0 -5,-2 -5,-5c0,-3.5 2,-7 6,-10z"/>
+</vector>

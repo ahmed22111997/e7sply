@@ -3,15 +3,16 @@ import {createRoot} from 'react-dom/client';
 import {Share,SquarePlus} from 'lucide-react';   // only the two that must look like the iPhone's own buttons
 import {TCARD,cardDue} from './tcard.js';
 import {PAGEICON,guessIcon} from './icons.js';
+import {NATIVE,saveFile,shareLink,initNative,hideSplash,systemBars,askNotif,setReminders} from './native.js';
 import {effBudget,nextCarry,goalFund,challengeStatus,findSubs,cleanVoice} from './money-tools.js';
 import '@fontsource/ibm-plex-sans-arabic/400.css';
 import '@fontsource/ibm-plex-sans-arabic/500.css';
 import '@fontsource/ibm-plex-sans-arabic/600.css';
 import '@fontsource/ibm-plex-sans-arabic/700.css';
 import './styles.css';
-import {dueReminders} from './reminders.js';
+import {dueReminders,planReminders} from './reminders.js';
 import {merge3,eq} from './merge.js';
-import {sb,syncCloud,deleteAccount,providers,googleSignIn} from './cloud.js';
+import {sb,authBack,syncCloud,deleteAccount,providers,googleSignIn} from './cloud.js';
 import {Ctx,Ico3,PageHead,Count,Empty,Bar,Modal,IconBtn} from './ui.jsx';
 import {reviewYear,yearData} from './year.js';
 import {Captcha} from './captcha.jsx';
@@ -23,7 +24,7 @@ import {CURS,POPULAR,curName,moneyFmt,getRates,convert,locale} from './currency.
 /* languages: en and ar are built in, the others load when picked */
 const SHARED=/[?&]shared=1/.test(location.search);let sharedTaken=false;
 const VOICE={ar:'ar-AE',en:'en-US',ru:'ru-RU',hi:'hi-IN',ml:'ml-IN',tl:'fil-PH'};
-const SR=typeof window!=='undefined'&&(window.SpeechRecognition||window.webkitSpeechRecognition);
+const SR=!NATIVE&&typeof window!=='undefined'&&(window.SpeechRecognition||window.webkitSpeechRecognition);
 const LANGS=[['en','English'],['ar','العربية'],['ru','Русский'],['hi','हिन्दी'],['ml','മലയാളം'],['tl','Filipino']];
 const LOADERS={ru:()=>import('./i18n/ru.js'),hi:()=>import('./i18n/hi.js'),ml:()=>import('./i18n/ml.js'),tl:()=>import('./i18n/tl.js')};
 const pickLang=()=>{const l=(navigator.language||'en').slice(0,2).toLowerCase();return l==='fi'&&/^fil/i.test(navigator.language)?'tl':LANGS.some(x=>x[0]===l)?l:'en'};
@@ -43,7 +44,7 @@ let notifyFn=m=>console.warn(m);const notify=m=>notifyFn(String(m));
 let installEvt=null;const installSubs=new Set();
 addEventListener('beforeinstallprompt',e=>{e.preventDefault();installEvt=e;installSubs.forEach(f=>f())});
 addEventListener('appinstalled',()=>{installEvt=null;installSubs.forEach(f=>f())});
-const isStandalone=()=>matchMedia('(display-mode: standalone)').matches||navigator.standalone===true;
+const isStandalone=()=>NATIVE||matchMedia('(display-mode: standalone)').matches||navigator.standalone===true;
 const isIOS=()=>/iphone|ipad|ipod/i.test(navigator.userAgent)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1);
 function useInstall(){const [,f]=useState(0);useEffect(()=>{const u=()=>f(x=>x+1);installSubs.add(u);return()=>installSubs.delete(u)},[]);
   const can=!isStandalone()&&(!!installEvt||isIOS());
@@ -74,7 +75,7 @@ const AI_INVOICE=false;
 
 /* ---------- helpers ---------- */
 const nextDue=r=>{const d=today(),m=d.slice(0,7),c=recDate(m,r.day);return c>=d?c:recDate(shiftMonth(m,1),r.day)};
-const loadEJ=()=>window.ExcelJS?Promise.resolve(window.ExcelJS):new Promise((ok,no)=>{const s=document.createElement('script');s.src='https://cdn.jsdelivr.net/npm/exceljs@4.4.0/dist/exceljs.min.js';s.onload=()=>ok(window.ExcelJS);s.onerror=()=>no(new Error('could not load Excel library'));document.head.appendChild(s)});
+const loadEJ=()=>window.ExcelJS?Promise.resolve(window.ExcelJS):new Promise((ok,no)=>{const s=document.createElement('script');s.src=NATIVE?'vendor/exceljs.min.js':'https://cdn.jsdelivr.net/npm/exceljs@4.4.0/dist/exceljs.min.js';s.onload=()=>ok(window.ExcelJS);s.onerror=()=>no(new Error('could not load Excel library'));document.head.appendChild(s)});
 function makeWorkbook(EJ,d){
   const wb=new EJ.Workbook();wb.creator='SpendWise';const rtl=d.lang==='ar',navy='FF0E1B3D';
   const fill=a=>({type:'pattern',pattern:'solid',fgColor:{argb:a}});
@@ -109,8 +110,9 @@ function makeWorkbook(EJ,d){
   for(let i=0;i<n;i++){const ds=addDays2(d.start,i),r=D.getRow(2+i);cum+=per[ds]||0;r.getCell(1).value=toD(ds);r.getCell(1).numFmt='yyyy-mm-dd';r.getCell(2).value=per[ds]||0;r.getCell(2).numFmt='#,##0.00';r.getCell(3).value={formula:'SUM(B$2:B'+(2+i)+')',result:cum};r.getCell(3).numFmt='#,##0.00';if(i%2)r.eachCell(c=>c.fill=fill('FFF3F4F8'))}
   return wb}
 const loadScript=(src,g)=>window[g]?Promise.resolve(window[g]):new Promise((ok,no)=>{const s=document.createElement('script');s.src=src;s.onload=()=>ok(window[g]);s.onerror=()=>no(new Error('could not load '+g+' (needs internet the first time)'));document.head.appendChild(s)});
-const loadPDF=()=>loadScript('https://cdn.jsdelivr.net/npm/pdfjs-dist@3.11.174/build/pdf.min.js','pdfjsLib').then(l=>{l.GlobalWorkerOptions.workerSrc='https://cdn.jsdelivr.net/npm/pdfjs-dist@3.11.174/build/pdf.worker.min.js';return l});
-const loadOCR=()=>loadScript('https://cdn.jsdelivr.net/npm/tesseract.js@5.1.1/dist/tesseract.min.js','Tesseract');
+const PDFJS=NATIVE?'vendor/':'https://cdn.jsdelivr.net/npm/pdfjs-dist@3.11.174/build/';   // the phone apps carry these libraries inside
+const loadPDF=()=>loadScript(PDFJS+'pdf.min.js','pdfjsLib').then(l=>{l.GlobalWorkerOptions.workerSrc=PDFJS+'pdf.worker.min.js';return l});
+const loadOCR=()=>loadScript(NATIVE?'vendor/tesseract.min.js':'https://cdn.jsdelivr.net/npm/tesseract.js@5.1.1/dist/tesseract.min.js','Tesseract');
 async function pdfText(pdf){let out='';for(let p=1;p<=pdf.numPages;p++){const pg=await pdf.getPage(p);const tc=await pg.getTextContent();const rows={};tc.items.forEach(it=>{const y=Math.round(it.transform[5]/3);(rows[y]=rows[y]||[]).push(it)});Object.keys(rows).sort((a,b)=>b-a).forEach(y=>{out+=rows[y].sort((a,b)=>a.transform[4]-b.transform[4]).map(i=>i.str).join(' ')+'\n'})}return out}
 async function pdfToImage(pdf){try{const pg=await pdf.getPage(1);const v0=pg.getViewport({scale:1});const vp=pg.getViewport({scale:Math.min(2,1000/v0.width)});const c=document.createElement('canvas');c.width=vp.width;c.height=vp.height;await pg.render({canvasContext:c.getContext('2d'),viewport:vp}).promise;return c.toDataURL('image/jpeg',.7)}catch(e){return null}}
 const isPdf=f=>f.type==='application/pdf'||/\.pdf$/i.test(f.name||'');
@@ -171,7 +173,7 @@ function QuickAdd(){const {t,st,cn,saveTx,lang}=useContext(Ctx);const [rec,setRe
   const readAny=v=>looksLikeSms(v)?parseSms(v,st.cats):parse(v,st.cats);
   const read=()=>{setRaw('');setRows(readAny(text))};
   const paste=async()=>{try{const v=(await navigator.clipboard.readText()).trim();if(!v)return;setText(v);setRaw('');setRows(readAny(v))}catch(e){notify(t('pasteFail'))}};
-  const ocr=async src=>{const T=await loadOCR();const r=await T.recognize(await prepOCR(src),'ara+eng',{logger:m=>{if(m.status==='recognizing text')setBusy(t('reading')+' '+Math.round(m.progress*100)+'%')}});return r.data.text};
+  const ocr=async src=>{const T=await loadOCR();const r=await T.recognize(await prepOCR(src),'ara+eng',{...(NATIVE?{workerPath:new URL('vendor/worker.min.js',location.href).href,corePath:new URL('vendor/core',location.href).href,workerBlobURL:false}:{}),logger:m=>{if(m.status==='recognizing text')setBusy(t('reading')+' '+Math.round(m.progress*100)+'%')}});return r.data.text};
   const readFile=async e=>{const f=e.target.files[0];e.target.value='';if(!f)return;
     try{if(AI_INVOICE){setBusy(t('aiReading'));const img=await toReceipt(f).catch(()=>null);const r=await aiInvoice(f,img,st.cats);
         if(r){setRaw('');setType('expense');setRows([{key:uid(),name:r.name,amount:r.amount,qty:'',cat:r.cat,date:r.date||today(),pay:r.pay,note:r.note,rcp:img}]);return}}
@@ -340,10 +342,10 @@ function Reports(){const {t,live,st,money,month,setMonth,cn,lang,openReport}=use
     w.document.close();setTimeout(()=>w.print(),800)};
   const exportXlsx=async()=>{try{const EJ=await loadEJ();const rows=live.filter(x=>inP(x.date,month,sd)).sort((a,b)=>a.date.localeCompare(b.date));
     const wb=makeWorkbook(EJ,{rows,start:pStart(month,sd),end:pEnd(month,sd),budget:st.budget,cats:st.cats,cn,lang,t});
-    const buf=await wb.xlsx.writeBuffer();const b=new Blob([buf],{type:'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'});const a=document.createElement('a');a.href=URL.createObjectURL(b);a.download='spendwise-'+month+'.xlsx';a.click()}catch(e){notify(t('excelFail')+': '+(e.message||e))}};
-  const csv=()=>{const rows=[['date','type','name','qty','amount','category','payment','note'],...live.filter(x=>inP(x.date,month,sd)).sort((a,b)=>a.date.localeCompare(b.date)).map(x=>[x.date,x.type,x.name,x.qty,x.amount,x.cat,x.pay,x.note])];
-    const b=new Blob(['\ufeff'+rows.map(r=>r.map(v=>'"'+String(v??'').replace(/"/g,'""')+'"').join(',')).join('\n')],{type:'text/csv'});const a=document.createElement('a');a.href=URL.createObjectURL(b);a.download='spendwise-'+month+'.csv';a.click()};
-  return <div><PageHead icon="bar-chart" title={t('reports')}/><div className="row noprint" style={{marginBottom:14}}><input type="month" value={month} onChange={e=>e.target.value&&setMonth(e.target.value)} style={{maxWidth:200}}/><button className="btn" onClick={()=>openReport('month')}><Ico3 n="page-facing-up" s={20}/> {t('pdfReport')}</button><button className="btn sec" onClick={csv}>{t('csv')}</button><button className="btn sec" onClick={exportXlsx}>{t('exportExcel')}</button><button className="btn" onClick={printReport}>{t('pdf')}</button></div>
+    const buf=await wb.xlsx.writeBuffer();const b=new Blob([buf],{type:'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'});await saveFile(b,'spendwise-'+month+'.xlsx');}catch(e){notify(t('excelFail')+': '+(e.message||e))}};
+  const csv=async()=>{const rows=[['date','type','name','qty','amount','category','payment','note'],...live.filter(x=>inP(x.date,month,sd)).sort((a,b)=>a.date.localeCompare(b.date)).map(x=>[x.date,x.type,x.name,x.qty,x.amount,x.cat,x.pay,x.note])];
+    const b=new Blob(['\ufeff'+rows.map(r=>r.map(v=>'"'+String(v??'').replace(/"/g,'""')+'"').join(',')).join('\n')],{type:'text/csv'});await saveFile(b,'spendwise-'+month+'.csv');};
+  return <div><PageHead icon="bar-chart" title={t('reports')}/><div className="row noprint" style={{marginBottom:14}}><input type="month" value={month} onChange={e=>e.target.value&&setMonth(e.target.value)} style={{maxWidth:200}}/><button className="btn" onClick={()=>openReport('month')}><Ico3 n="page-facing-up" s={20}/> {t('pdfReport')}</button><button className="btn sec" onClick={csv}>{t('csv')}</button><button className="btn sec" onClick={exportXlsx}>{t('exportExcel')}</button>{!NATIVE&&<button className="btn" onClick={printReport}>{t('pdf')}</button>}</div>
     <div className="grid kpis">{[[t('spent'),money(total)],[t('income'),money(inc)],[t('savings'),inc?money(inc-total):'—'],[t('avgDay'),money(total/Math.max(1,elapsed))],[t('highDay'),hd?hd[0].slice(5)+' · '+money(hd[1]):'—'],[t('count'),ex.length]].map(([l,v])=><div className="card kpi" key={l}><div style={{minWidth:0}}><small>{l}</small><b style={{fontSize:18}}>{v}</b></div></div>)}</div>
     <div className="grid two"><div className="card"><h3>{t('byCat')}</h3>{Object.entries(byCat).sort((a,b)=>b[1]-a[1]).map(([c,v])=><div key={c} style={{marginBottom:12}}><div className="row"><span className="itm"><CatIcon c={c} s={24}/>{cn(c)}</span><b style={{flex:0,whiteSpace:'nowrap'}}>{money(v)}</b></div><Bar pct={v/total*100}/></div>)}{!total&&<Empty txt={t('empty')} icon="bar-chart"/>}</div>
     <div className="card"><h3>{t('topItems')}</h3>{topItems.map(([n,c])=><div className="row" key={n}><span style={{flex:3}}>{n}</span><span className="mut" style={{flex:0}}>×{c}</span></div>)}{!topItems.length&&<Empty txt={t('empty')} icon="shopping-cart"/>}
@@ -353,6 +355,7 @@ function Reports(){const {t,live,st,money,month,setMonth,cn,lang,openReport}=use
 function Settings(){const {t,st,setSt,tx,importTx,cn,lang,doSync,signOut,delAccount,user,openAuth,openIOS,backup,shareApp,startTour,go}=useContext(Ctx);const [nc,setNc]=useState('');const [look,setLook]=useState(null);
   const [stats,setStats]=useState(null);useEffect(()=>{if(!user)return;let live=true;sb.rpc('admin_stats').then(({data})=>{if(live&&data)setStats(data)}).catch(()=>{});return()=>{live=false}},[user]);
   const toggleNotify=async e=>{const on=e.target.checked;
+    if(NATIVE){if(on&&!(await askNotif())){notify(t('notifyDenied'));return}if(on)notify(t('notifyOn'));setSt({...st,notify:on});return}
     if(on){if(!('Notification' in window)||!navigator.serviceWorker){notify(t('notifyHint'));return}
       const p=await Notification.requestPermission();if(p!=='granted'){notify(t('notifyDenied'));return}
       try{const reg=await navigator.serviceWorker.ready;if(reg.periodicSync){const ps=await navigator.permissions.query({name:'periodic-background-sync'}).catch(()=>null);if(!ps||ps.state==='granted')await reg.periodicSync.register('sw-reminders',{minInterval:12*36e5})}}catch(x){}
@@ -529,7 +532,7 @@ function ShoppingPage(){const {t,st,setSt,saveTx,tx,money}=useContext(Ctx);
 /* ---------- accounts ---------- */
 const AppLogo=({s=72})=><img src="icon-192.png" width={s} height={s} alt="" style={{borderRadius:s/4}}/>;
 function Auth({mode:m0,onClose}){const {t,lang}=useContext(Ctx);const cap=useRef(null);const [mode,setMode]=useState(m0||'in');const [gg,setGg]=useState(false);useEffect(()=>{let on=true;providers().then(p=>{if(on)setGg(!!p.google)});return()=>{on=false}},[]);const [email,setEmail]=useState('');const [pw,setPw]=useState('');const [busy,setBusy]=useState(false);const [msg,setMsg]=useState(null);
-  const back=location.origin+location.pathname;
+  const back=NATIVE?authBack():location.origin+location.pathname;
   const err=e=>{const m=String(e&&e.message||e);setMsg({bad:true,txt:/captcha/i.test(m)?t('captchaFail'):/invalid login/i.test(m)?t('wrongLogin'):/not confirmed/i.test(m)?t('confirmFirst'):/already (been )?registered/i.test(m)?t('emailUsed'):/password should|at least|weak/i.test(m)?t('pwShort'):/rate limit|too many/i.test(m)?t('tooMany'):/fetch|network/i.test(m)?t('offline'):m})};
   const go=async e=>{e.preventDefault();setBusy(true);setMsg(null);try{
     const captchaToken=mode!=='newpw'&&cap.current?await cap.current.token():undefined;
@@ -542,7 +545,7 @@ function Auth({mode:m0,onClose}){const {t,lang}=useContext(Ctx);const cap=useRef
   const sw=m=>()=>{setMode(m);setMsg(null)};
   return <div className="modal login" role="dialog" aria-modal="true" aria-label={title}><form className="card auth" onSubmit={go}>
     <div style={{textAlign:'center'}}><AppLogo/><h2 style={{margin:'10px 0 2px'}}>Spend<b style={{color:'var(--ac)'}}>Wise</b></h2><p className="mut" style={{marginTop:0}}>{title}</p></div>
-    {gg&&(mode==='in'||mode==='up')&&<><button type="button" className="btn sec google" style={{width:'100%'}} disabled={busy} onClick={async()=>{setBusy(true);setMsg(null);try{const {error}=await googleSignIn();if(error)throw error}catch(x){err(x);setBusy(false)}}}><GoogleG/> {t('google')}</button><div className="orline"><span>{t('or')}</span></div></>}
+    {gg&&(mode==='in'||mode==='up')&&<><button type="button" className="btn sec google" style={{width:'100%'}} disabled={busy} onClick={async()=>{setBusy(true);setMsg(null);try{const {error}=await googleSignIn();if(error)throw error;if(NATIVE)setBusy(false)}catch(x){err(x);setBusy(false)}}}><GoogleG/> {t('google')}</button><div className="orline"><span>{t('or')}</span></div></>}
     {mode!=='newpw'&&<><label className="mut" htmlFor="em" style={{fontSize:13}}>{t('email')}</label><div className="pwbox"><Ico3 n="email" s={20}/><input id="em" type="email" autoComplete="email" required autoFocus value={email} onChange={e=>setEmail(e.target.value)} dir="ltr"/></div></>}
     {mode!=='reset'&&<><label className="mut" htmlFor="pw" style={{fontSize:13,display:'block',marginTop:10}}>{t(mode==='in'?'password':'newPwLabel')}</label><div className="pwbox"><Ico3 n="locked" s={20}/><input id="pw" type="password" minLength={mode==='in'?undefined:8} autoComplete={mode==='in'?'current-password':'new-password'} required value={pw} onChange={e=>setPw(e.target.value)} dir="ltr"/></div></>}
     {Captcha&&mode!=='newpw'&&<Captcha ref={cap} lang={lang}/>}
@@ -638,7 +641,7 @@ function App(){
   useEffect(()=>{let hid=0;const v=()=>{const c=lockCfg();if(!c)return;if(document.visibilityState==='hidden')hid=Date.now();else if(hid&&Date.now()-hid>=(c.after||0)*1000)setLocked(true)};document.addEventListener('visibilitychange',v);return()=>document.removeEventListener('visibilitychange',v)},[]);
   const live=useMemo(()=>tx.filter(x=>!x.deleted),[tx]);const yr=reviewYear();const hasYear=useMemo(()=>!!yr&&!!yearData(live,yr),[live,yr]);
   useEffect(()=>{document.documentElement.dir=lang==='ar'?'rtl':'ltr';document.documentElement.lang=lang;document.body.className=st.dark?'dark':'';
-    const m=document.querySelector('meta[name=theme-color]');if(m)m.content=st.dark?'#0B1226':'#0E1B3D'},[lang,st.dark]);
+    const m=document.querySelector('meta[name=theme-color]');if(m)m.content=st.dark?'#0B1226':'#0E1B3D';if(NATIVE)systemBars(st.dark)},[lang,st.dark]);
 
   /* sync: send local changes, fetch only what changed on the server since the last time */
   const doSync=useCallback(async(force,preferServer)=>{
@@ -666,9 +669,9 @@ function App(){
   },[]);
   const timer=useRef();const queueSync=()=>{clearTimeout(timer.current);timer.current=setTimeout(doSync,800)};
 
-  const backup=()=>{const b=new Blob([JSON.stringify({tx,st})],{type:'application/json'});const a=document.createElement('a');a.href=URL.createObjectURL(b);a.download='spendwise-backup-'+today()+'.json';document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),4000);try{localStorage.setItem('sw_bk',today().slice(0,7))}catch(e){}};
+  const backup=async()=>{const b=new Blob([JSON.stringify({tx,st})],{type:'application/json'});await saveFile(b,'spendwise-backup-'+today()+'.json');try{localStorage.setItem('sw_bk',today().slice(0,7))}catch(e){}};
   const shareApp=async()=>{const d={title:'SpendWise',text:t('shareText'),url:'https://e7sply.netlify.app/'};
-    if(navigator.share){try{await navigator.share(d)}catch(e){}return}
+    if(await shareLink(d))return;
     try{await navigator.clipboard.writeText(d.text+' '+d.url);notify(t('linkCopied'))}catch(e){notify(d.url)}};
   const wipe=async()=>{const f=freshSt(stRef.current);await DB.clear();await DB.set('st',f);setTx([]);setStRaw(f)};   // keep language, theme and currency
   /* first sign-in on this device: whose data is here? */
@@ -728,12 +731,20 @@ function App(){
     st.cats.forEach(c=>{if(c.b>0){const p=sum(cur.filter(x=>x.cat===c.n))/c.b*100;if(p>=75)a.push({n:cn(c.n),p})}});return a},[live,st,month,lang]);
 
   /* reminders: Tabby due tomorrow / today / overdue, budget at 90% and 100%. Each one is shown once (ids kept in IndexedDB, shared with the service worker). */
-  useEffect(()=>{if(!ready||!st.notify)return;const h=setTimeout(async()=>{try{
+  useEffect(()=>{if(!NATIVE||!ready)return;const h=setTimeout(()=>setReminders(DB,st.notify?planReminders(st,tx,cn,money):null),1500);return()=>clearTimeout(h)},[ready,tx,st]);
+  useEffect(()=>{if(NATIVE||!ready||!st.notify)return;const h=setTimeout(async()=>{try{
     const seen=new Set((await DB.get('seenRem'))||[]);const fresh=dueReminders(st,tx,cn,money).filter(r=>!seen.has(r.id));if(!fresh.length)return;
     const reg=('Notification' in window)&&Notification.permission==='granted'&&navigator.serviceWorker?await navigator.serviceWorker.getRegistration():null;
     for(const r of fresh){if(reg)await reg.showNotification(r.title,{body:r.body,tag:r.id,data:{url:r.url||'./'},icon:'icon-192.png',badge:'favicon-64.png',lang,dir:lang==='ar'?'rtl':'ltr'});seen.add(r.id)}
     if(!reg&&!fresh[0].url)notify(fresh[0].title+' — '+fresh[0].body.split('\n')[0]);
     await DB.set('seenRem',[...seen].slice(-300))}catch(e){console.warn(e)}},1500);return()=>clearTimeout(h)},[ready,tx,st]);
+  const backRef=useRef();backRef.current=()=>{   // Android back: close what is open, then go to the dashboard, then leave
+    if(auth){if(auth!=='newpw')setAuth(null);return true}
+    if(document.querySelector('.modal,.yr,.tour')){(document.querySelector('.yr')||window).dispatchEvent(new KeyboardEvent('keydown',{key:'Escape',bubbles:true}));return true}
+    if(page!=='dashboard'&&!welcome&&!locked){setPage('dashboard');scrollTo(0,0);return true}return false};
+  useEffect(()=>{if(!NATIVE)return;initNative({onBack:()=>backRef.current(),onNotif:u=>{if(/report=1/.test(u))setReport('last')},
+    onAuth:async(code,bad)=>{if(!code){if(bad)notify(bad);return}const {error}=await sb.auth.exchangeCodeForSession(code);if(error)notify(t('error')+': '+error.message)}})},[]);
+  useEffect(()=>{if(ready)hideSplash()},[ready]);
   const pend=tx.filter(x=>!x.synced).length;
   const label=ss==='syncing'?t('syncing'):ss==='offline'?t('offline'):ss==='auth'?t('needLogin'):ss==='error'?t('error')+' ('+errMsg+')':ss==='local'?t('local'):pend?pend+' '+t('pending'):t('synced');
   const tone=ss==='error'||ss==='auth'?'bad':ss==='offline'||ss==='syncing'||pend?'warn':'ok';

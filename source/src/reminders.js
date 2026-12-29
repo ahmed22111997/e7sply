@@ -53,9 +53,9 @@ const S = {
   },
 };
 
-export function dueReminders(st, records, catName = c => c, money = n => n.toFixed(2) + ' AED') {
+export function dueReminders(st, records, catName = c => c, money = n => n.toFixed(2) + ' AED', d = today(), datedOnly = false) {
   if (!st) return [];
-  const L = S[st.lang] || S.en, d = today(), tmr = addDays2(d, 1), out = [];
+  const L = S[st.lang] || S.en, tmr = addDays2(d, 1), out = [];
   const pend = pending(st.plans || []);
   for (const x of pend) {
     if (x.date === tmr || x.date === d) out.push({
@@ -70,7 +70,7 @@ export function dueReminders(st, records, catName = c => c, money = n => n.toFix
   const sd = cyc(st), per = curPeriod(sd);
   const cur = (records || []).filter(x => !x.deleted && x.type === 'expense' && inP(x.date, per, sd));
   const check = (key, name, spent, limit) => {
-    if (!(limit > 0)) return;
+    if (datedOnly || !(limit > 0)) return;
     const p = spent / limit * 100, lvl = p >= 100 ? 100 : p >= 90 ? 90 : 0;
     if (lvl) out.push({ id: 'b' + lvl + ':' + per + ':' + key, title: lvl === 100 ? L.b100 : L.b90, body: name + ': ' + money(spent) + ' ' + L.of + ' ' + money(limit) });
   };
@@ -97,6 +97,21 @@ export function dueReminders(st, records, catName = c => c, money = n => n.toFix
     if (x.closed || !(left > 0) || !x.due) continue;
     const k = x.due === tmr ? 't' : x.due === d ? 'd' : x.due < d ? 'l' : '';
     if (k) out.push({ id: 'debt:' + x.id + ':' + k + ':' + x.due, title: k === 't' ? L.dT : k === 'd' ? L.dD : L.dL, body: x.name + ' — ' + money(left) + ' (' + (x.dir === 'lent' ? L.dLent : L.dOwe) + ')' });
+  }
+  return out;
+}
+
+/** For the phone apps: everything due now and in the next `days` days, each once, with the time to show it (`at`, 9 in the morning). */
+export function planReminders(st, records, catName, money, days = 60, now = today()) {
+  const out = [], seen = new Set(), at = d => { const [y, m, x] = d.split('-').map(Number); return new Date(y, m - 1, x, 9).getTime(); };
+  let lateBefore = 0;
+  for (let i = 0; i <= days; i++) {
+    const d = addDays2(now, i), late = pending((st && st.plans) || []).filter(x => x.date < d).length;
+    for (const r of dueReminders(st, records, catName, money, d, i > 0)) {
+      if (seen.has(r.id) || (i > 0 && r.id.startsWith('late:') && late === lateBefore)) continue;   // "overdue" again only when one more is overdue
+      seen.add(r.id); out.push({ ...r, at: /^b(90|100):/.test(r.id) ? 0 : at(d) });
+    }
+    lateBefore = late;
   }
   return out;
 }

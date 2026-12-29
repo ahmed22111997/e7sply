@@ -1,6 +1,7 @@
 // Year in review: full-screen cards, each one shareable as a 1080 x 1920 image. Loaded only when opened.
 // The shared image is a second, off-screen copy of the card, so amounts can be left out of it
 // (the default) while the person still sees them on their own screen.
+import { NATIVE, saveFile } from './native.js';
 import React, { useState, useMemo, useRef, useEffect } from 'react';
 import { toCanvas } from 'html-to-image';
 import { yearData } from './year.js';
@@ -12,7 +13,7 @@ const BG = { total: ['#2C4A9A', '#0E1B3D'], cat: ['#1E8F6B', '#08382B'], place: 
 const I = ({ n, s }) => <img src={'icons/3d/' + n + '.webp'} width={s} height={s} alt="" />;
 
 const CSS = `
-.yr{position:fixed;inset:0;z-index:70;background:#070D1F;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px;padding:max(10px,env(safe-area-inset-top)) 12px max(12px,env(safe-area-inset-bottom));color:#fff}
+.yr{position:fixed;inset:0;z-index:70;background:#070D1F;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px;padding:max(10px,var(--safe-area-inset-top,env(safe-area-inset-top))) 12px max(12px,var(--safe-area-inset-bottom,env(safe-area-inset-bottom)));color:#fff}
 .yr-top{width:100%;max-width:420px;display:flex;align-items:center;gap:8px}
 .yr-seg{flex:1;display:flex;gap:4px}.yr-seg i{flex:1;height:4px;border-radius:3px;background:rgba(255,255,255,.25)}.yr-seg i.on{background:#F2B654}
 .yr button{font:inherit}
@@ -122,8 +123,8 @@ export default function YearReview({ ctx, year, notify }) {
       const blob = await new Promise((ok, no) => cv.toBlob(b => (b ? ok(b) : no(new Error('empty image'))), 'image/jpeg', 0.93));
       const f = new File([blob], 'SpendWise-' + year + '-' + cards[at] + '.jpg', { type: 'image/jpeg' });
       // cancelled by the person: done. Refused by the browser: save the image instead.
-      const shared = navigator.canShare && navigator.canShare({ files: [f] }) && await navigator.share({ files: [f] }).then(() => true, e => e.name === 'AbortError');
-      if (!shared) { const a = document.createElement('a'); a.href = URL.createObjectURL(f); a.download = f.name; document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 4000); }
+      const shared = !NATIVE && navigator.canShare && navigator.canShare({ files: [f] }) && await navigator.share({ files: [f] }).then(() => true, e => e.name === 'AbortError');
+      if (!shared) { await saveFile(f,f.name); }
     } catch (e) { console.error(e); notify(L.fail); }
     setBusy(false);
   };
@@ -133,7 +134,7 @@ export default function YearReview({ ctx, year, notify }) {
     <div className="yr-box" dir="ltr" aria-live="polite" style={{ width: 360 * scale, height: 640 * scale }}><div style={{ transform: 'scale(' + scale + ')', transformOrigin: '0 0', width: 360 }}><Card {...p} amounts /></div></div>
     <label className="yr-amt"><input type="checkbox" checked={amounts} onChange={e => setAmounts(e.target.checked)} />{L.amounts}</label>
     <div className="yr-bot"><button className="yr-nav" disabled={at === 0} onClick={() => move(-1)}>{L.prev}</button>
-      <button className="go" disabled={busy} onClick={share}>{busy ? L.making : typeof navigator.canShare === 'function' ? L.share : L.save}</button>
+      <button className="go" disabled={busy} onClick={share}>{busy ? L.making : NATIVE || typeof navigator.canShare === 'function' ? L.share : L.save}</button>
       <button className="yr-nav" disabled={at === last} onClick={() => move(1)}>{L.next}</button></div>
     <div ref={out} aria-hidden="true" dir="ltr" style={{ position: 'fixed', left: -9999, top: 0, width: 360, height: 640 }}><Card {...p} amounts={amounts} /></div>
   </div>;

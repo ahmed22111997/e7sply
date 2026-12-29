@@ -2,6 +2,7 @@
 // Supabase checks the token once "Captcha protection" is switched on there. Until then, or if the
 // script cannot load, requests go out without one, so nobody is locked out by this file alone.
 import React, { useEffect, useRef, useImperativeHandle, forwardRef } from 'react';
+import { NATIVE, SITE } from './native.js';
 
 const SITE_KEY = '0x4AAAAAAHACoktZMnr4ANWW';   // public site key from Cloudflare → Turnstile. Empty = off.
 const TEST_KEY = '1x00000000000000000000AA';   // Cloudflare's published "always passes" key, for local testing
@@ -22,6 +23,16 @@ export const Captcha = KEY ? forwardRef(function Captcha({ lang }, ref) {
   const settle = v => { s.token = v || null; const w = s.wait; s.wait = []; if (w.length) { s.token = null; w.forEach(f => f(v)); } };
   useEffect(() => {
     let on = true;
+    if (NATIVE) {   // phone apps: the check runs in a small frame from the website (public/captcha-frame.html)
+      const site = new URL(SITE).origin, f = document.createElement('iframe');
+      f.src = SITE + 'captcha-frame.html?o=' + encodeURIComponent(location.origin) + '&lang=' + (LANGS.includes(lang) ? lang : 'auto') + '&theme=' + (document.querySelector('.dark') ? 'dark' : 'light');
+      f.title = 'Security check'; f.style.cssText = 'border:0;width:100%;height:1px;display:block';
+      const say = e => { if (e.source !== f.contentWindow || e.origin !== site || !e.data) return; const { sw, v } = e.data;
+        if (sw === 'token') { s.dead = s.asking = false; f.style.height = '1px'; settle(v); } else if (sw === 'expired') s.token = null; else if (sw === 'ask') { s.asking = true; f.style.height = '70px'; } else if (sw === 'dead') { s.dead = true; settle(undefined); } };
+      addEventListener('message', say); box.current.appendChild(f);
+      s.ts = { reset: () => f.contentWindow && f.contentWindow.postMessage('reset', site), remove: () => { } }; s.id = 1;
+      return () => { removeEventListener('message', say); settle(undefined); f.remove(); };
+    }
     load().then(ts => {
       if (!on || !box.current) return;
       s.ts = ts;

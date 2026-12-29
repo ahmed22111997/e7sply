@@ -2,6 +2,7 @@
 import React, { useState, useEffect, useContext, useMemo, useRef } from 'react';
 import { FingerprintPattern as Fingerprint, Delete } from 'lucide-react';   // keypad keys
 import { guessIcon, CATPICK } from './icons.js';
+import { NATIVE, bioReady, bioAsk, openUrl } from './native.js';
 import { Ctx, Ico3, PageHead, Empty, Bar, Modal, IconBtn } from './ui.jsx';
 import { uid } from './parse.js';
 import { today, addDays } from './core.js';
@@ -22,7 +23,7 @@ export function DebtsPage() {
   const add = () => { save([{ id: uid(), dir: f.dir, name: f.name.trim(), amount: +f.amount, paid: 0, date: today(), due: f.due || '', note: f.note.trim(), pays: [] }, ...debts]); setF({ ...blank, dir: f.dir }); notify(t('saved2')); };
   const upd = (id, fn) => save(debts.map(d => (d.id === id ? fn(d) : d)));
   const record = (d, v) => upd(d.id, x => { const paid = Math.min(+x.amount, Math.round(((+x.paid || 0) + v) * 100) / 100); return { ...x, paid, pays: [...(x.pays || []), { a: v, d: today() }], closed: paid >= +x.amount }; });
-  const wa = d => { const msg = t(d.dir === 'lent' ? 'debtWaLent' : 'debtWaOwe').replace('{name}', d.name).replace('{a}', money(debtLeft(d))); window.open('https://wa.me/?text=' + encodeURIComponent(msg), '_blank', 'noopener'); };
+  const wa = d => { const msg = t(d.dir === 'lent' ? 'debtWaLent' : 'debtWaOwe').replace('{name}', d.name).replace('{a}', money(debtLeft(d))); openUrl('https://wa.me/?text=' + encodeURIComponent(msg)); };
   const open = debts.filter(d => !d.closed && debtLeft(d) > 0), done = debts.filter(d => d.closed || debtLeft(d) <= 0);
   const Item = ({ d }) => {
     const left = debtLeft(d), p = d.amount > 0 ? (d.paid || 0) / d.amount * 100 : 0, dn = d.due ? daysTo(d.due) : null, isDone = d.closed || left <= 0;
@@ -166,8 +167,9 @@ async function pinHash(pin, salt) {
   const k = await crypto.subtle.importKey('raw', new TextEncoder().encode(pin), 'PBKDF2', false, ['deriveBits']);
   return b64(await crypto.subtle.deriveBits({ name: 'PBKDF2', salt: unb64(salt), iterations: 150000, hash: 'SHA-256' }, k, 256));
 }
-export const bioAvailable = async () => { try { return !!(window.PublicKeyCredential && await PublicKeyCredential.isUserVerifyingPlatformAuthenticatorAvailable()); } catch (e) { return false; } };
-async function bioCreate() {
+export const bioAvailable = async () => { try { if (NATIVE) return await bioReady(); return !!(window.PublicKeyCredential && await PublicKeyCredential.isUserVerifyingPlatformAuthenticatorAvailable()); } catch (e) { return false; } };
+async function bioCreate(t) {
+  if (NATIVE) { await bioAsk(t('lockBioAsk'), t('cancel')); return 'native'; }
   const c = await navigator.credentials.create({ publicKey: {
     challenge: crypto.getRandomValues(new Uint8Array(32)), rp: { name: 'SpendWise', id: location.hostname },
     user: { id: crypto.getRandomValues(new Uint8Array(16)), name: 'SpendWise', displayName: 'SpendWise' },
@@ -175,7 +177,8 @@ async function bioCreate() {
     authenticatorSelection: { authenticatorAttachment: 'platform', userVerification: 'required', residentKey: 'discouraged' }, timeout: 60000, attestation: 'none' } });
   return b64(c.rawId);
 }
-async function bioCheck(id) {
+async function bioCheck(id, t) {
+  if (NATIVE) return bioAsk(t('lockEnter'), t('cancel'));
   const a = await navigator.credentials.get({ publicKey: { challenge: crypto.getRandomValues(new Uint8Array(32)), allowCredentials: [{ type: 'public-key', id: unb64(id), transports: ['internal'] }], userVerification: 'required', timeout: 60000 } });
   return !!(new Uint8Array(a.response.authenticatorData)[32] & 4);   // "user verified" flag: fingerprint / face / device PIN passed
 }
@@ -197,8 +200,8 @@ export function LockScreen({ onUnlock, onForgot }) {
   const cfg = lockCfg();
   const [err, setErr] = useState(''); const [wait, setWait] = useState(0); const [forgot, setForgot] = useState(false);
   useEffect(() => { const tick = () => setWait(Math.max(0, Math.ceil((fails().until - Date.now()) / 1000))); tick(); const iv = setInterval(tick, 1000); return () => clearInterval(iv); }, []);
-  const bio = async () => { try { if (await bioCheck(cfg.bio)) { localStorage.removeItem(FKEY); onUnlock(); } } catch (e) { } };
-  useEffect(() => { if (cfg && cfg.bio && !/iphone|ipad|ipod|macintosh/i.test(navigator.userAgent)) bio(); }, []);
+  const bio = async () => { try { if (await bioCheck(cfg.bio, t)) { localStorage.removeItem(FKEY); onUnlock(); } } catch (e) { } };
+  useEffect(() => { if (cfg && cfg.bio && (NATIVE || !/iphone|ipad|ipod|macintosh/i.test(navigator.userAgent))) bio(); }, []);
   const check = async pin => {
     if (wait) return;
     if (await pinHash(pin, cfg.salt) === cfg.hash) { localStorage.removeItem(FKEY); onUnlock(); return; }
@@ -226,7 +229,7 @@ export function LockSettings() {
     if (step === 'confirm') { if (p !== first) { notify(t('lockMismatch')); setStep('new'); return; } const salt = b64(crypto.getRandomValues(new Uint8Array(16))); save({ salt, hash: await pinHash(p, salt), len, after: 60 }); setStep(canBio ? 'bio' : null); notify(t('lockOn')); return; }
     if (step === 'off') { if (await pinHash(p, cfg.salt) === cfg.hash) { save(null); setStep(null); notify(t('lockOffDone')); } else notify(t('lockWrong')); }
   };
-  const addBio = async () => { try { const id = await bioCreate(); save({ ...lockCfg(), bio: id }); notify(t('lockBioOn')); } catch (e) { notify(t('lockBioFail')); } setStep(null); };
+  const addBio = async () => { try { const id = await bioCreate(t); save({ ...lockCfg(), bio: id }); notify(t('lockBioOn')); } catch (e) { notify(t('lockBioFail')); } setStep(null); };
   return <div className="card" style={{ marginBottom: 14 }}><h3 className="itm"><Ico3 n="locked" s={26} /> {t('lock')}</h3>
     <p className="mut" style={{ marginTop: 0, fontSize: 13 }}>{t('lockHint')}{!user ? ' ' + t('lockHintLocal') : ''}</p>
     {!cfg ? <button className="btn" onClick={() => setStep('new')}>{t('lockTurnOn')}</button> : <div className="grid">

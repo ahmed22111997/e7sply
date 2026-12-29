@@ -1,0 +1,80 @@
+# Builds the Android and iPhone apps from source/ and tries them on an emulator / simulator.
+# Results: open the run in the Actions tab, "Artifacts" at the bottom. How to publish: source/APPS.md
+name: Mobile apps
+on:
+  workflow_dispatch:
+  push:
+    branches: [main, mobile-apps]
+    paths: ['source/**', '.github/workflows/mobile.yml']
+permissions:
+  contents: read
+concurrency:
+  group: mobile-${{ github.ref }}
+  cancel-in-progress: true
+defaults:
+  run:
+    working-directory: source
+jobs:
+  android:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    env:
+      VERSION_CODE: ${{ github.run_number }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22, cache: npm, cache-dependency-path: source/package-lock.json }
+      - uses: actions/setup-java@v4
+        with: { distribution: temurin, java-version: 21 }
+      - run: npm ci && npm test && npm run build:native && npx cap sync android
+      - run: cd android && chmod +x gradlew && ./gradlew assembleDebug --no-daemon -q
+      - run: cp android/app/build/outputs/apk/debug/app-debug.apk SpendWise-test.apk
+      - uses: actions/upload-artifact@v4
+        with: { name: SpendWise-test-apk, path: source/SpendWise-test.apk }
+      - name: Signed file for Google Play (only when the signing secrets exist)
+        env:
+          KEYSTORE_B64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+          KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+          KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
+        run: |
+          if [ -z "$KEYSTORE_B64" ]; then echo "no signing secrets yet, skipped"; exit 0; fi
+          echo "$KEYSTORE_B64" | base64 -d > "$RUNNER_TEMP/release.keystore"
+          cd android && KEYSTORE_FILE="$RUNNER_TEMP/release.keystore" ./gradlew bundleRelease --no-daemon -q
+          cp app/build/outputs/bundle/release/app-release.aab ../SpendWise-play.aab
+      - uses: actions/upload-artifact@v4
+        with: { name: SpendWise-google-play, path: source/SpendWise-play.aab, if-no-files-found: ignore }
+      - run: echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules && sudo udevadm control --reload-rules && sudo udevadm trigger --name-match=kvm
+      - name: Try it on an emulator
+        uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: 35
+          target: google_apis
+          arch: x86_64
+          profile: pixel_6
+          disable-animations: true
+          working-directory: source
+          script: node ci/smoke-android.mjs
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with: { name: screenshots-android, path: source/shots, if-no-files-found: ignore }
+  ios:
+    runs-on: macos-26
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22, cache: npm, cache-dependency-path: source/package-lock.json }
+      - run: npm ci && npm run build:native && npx cap sync ios
+      - run: xcodebuild -version && xcodebuild -project ios/App/App.xcodeproj -scheme App -configuration Debug -sdk iphonesimulator -destination 'generic/platform=iOS Simulator' -derivedDataPath build-ios CODE_SIGNING_ALLOWED=NO -quiet build
+      - name: Open it on an iPhone simulator
+        run: |
+          mkdir -p shots
+          ID=$(xcrun simctl list devices available -j | node -e 'const d=JSON.parse(require("fs").readFileSync(0)).devices;console.log(Object.values(d).flat().filter(x=>/^iPhone/.test(x.name)).pop().udid)')
+          xcrun simctl boot "$ID"; xcrun simctl bootstatus "$ID" -b
+          xcrun simctl install "$ID" build-ios/Build/Products/Debug-iphonesimulator/App.app
+          xcrun simctl launch "$ID" com.e7sply.spendwise; sleep 25
+          xcrun simctl io "$ID" screenshot shots/ios-1.png
+          xcrun simctl spawn "$ID" launchctl list | grep com.e7sply.spendwise
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with: { name: screenshots-ios, path: source/shots, if-no-files-found: ignore }

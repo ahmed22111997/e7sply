@@ -1,6 +1,7 @@
 // Weekly / monthly PDF report. Loaded only when opened (its own chunk).
 // Renders an A4 page (794 x 1123 CSS px) with the app's 3D icons, turns it into a JPEG with
 // html-to-image and wraps it in a one-page PDF (report.js). Everything happens on the device.
+import { NATIVE, saveFile } from './native.js';
 import { cyc } from './core.js';
 import React, { useState, useMemo, useRef, useEffect } from 'react';
 import { toJpeg } from 'html-to-image';
@@ -138,12 +139,12 @@ export default function WeeklyReport({ ctx, Modal, notify, initial = 'last' }) {
     setBusy(true);
     try {
       const f = await make();
-      if (share && navigator.canShare && navigator.canShare({ files: [f] })) { await navigator.share({ files: [f], title: L.title[kind] }).catch(() => {}); }
-      else { const a = document.createElement('a'); a.href = URL.createObjectURL(f); a.download = name; document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 4000); }
+      if (!NATIVE && share && navigator.canShare && navigator.canShare({ files: [f] })) { await navigator.share({ files: [f], title: L.title[kind] }).catch(() => {}); }
+      else { await saveFile(f, name); }
     } catch (e) { console.error(e); notify(L.fail); }
     setBusy(false);
   };
-  const canShare = typeof navigator.canShare === 'function';
+  const canShare = !NATIVE && typeof navigator.canShare === 'function';
   return <Modal onClose={ctx.onClose}><style>{CSS}</style>
     <h3 style={{ display: 'flex', alignItems: 'center', gap: 8, marginTop: 0 }}><I n="page-facing-up" s={28} />{L.pdfTitle}</h3>
     <div className="rpx-seg" role="tablist">{['last', 'this', 'month'].map(x => <button key={x} role="tab" aria-selected={kind === x} className={kind === x ? 'on' : ''} onClick={() => setKind(x)}>{L.tab[x]}</button>)}</div>
@@ -154,6 +155,6 @@ export default function WeeklyReport({ ctx, Modal, notify, initial = 'last' }) {
         </div></div></div>
     <div className="row" style={{ justifyContent: 'flex-end' }}>
       {canShare && <button className="btn sec" disabled={busy} onClick={() => run(true)}>{L.share}</button>}
-      <button className="btn" disabled={busy} onClick={() => run(false)}>{busy ? L.making : L.download}</button></div>
+      <button className="btn" disabled={busy} onClick={() => run(false)}>{busy ? L.making : NATIVE ? L.share : L.download}</button></div>
   </Modal>;
 }
