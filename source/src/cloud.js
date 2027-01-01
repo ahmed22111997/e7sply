@@ -61,7 +61,20 @@ export async function syncCloud({ uid, pending, settings, settingsDirty, setting
   return { records, settings: merged, cursor: max };
 }
 
-export const deleteAccount = async () => { const { error } = await sb.rpc('delete_my_account'); if (error) throw error; };
+// Receipt photos: a private folder per account (see receipts.js). Plain requests, so the storage library is not needed.
+const ST = SUPABASE_URL + '/storage/v1/object';
+const asked = async (url, init) => { const r = await authFetch(ST + url, init); if (!r.ok) throw new Error('storage ' + r.status + ' ' + (await r.text()).slice(0, 120)); return r; };
+export const photos = uid => ({
+  put: (name, blob) => asked('/receipts/' + uid + '/' + name, { method: 'POST', headers: { 'x-upsert': 'true', 'content-type': 'image/jpeg', 'cache-control': 'max-age=3600' }, body: blob }),
+  get: async name => { const r = await authFetch(ST + '/authenticated/receipts/' + uid + '/' + name, { cache: 'no-store' }); if (r.status === 400 || r.status === 404) return null; if (!r.ok) throw new Error('storage ' + r.status); return r.blob(); },
+  remove: async names => { for (let i = 0; i < names.length; i += 100) await asked('/receipts', { method: 'DELETE', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ prefixes: names.slice(i, i + 100).map(n => uid + '/' + n) }) }); },
+  list: async () => { const r = await asked('/list/receipts', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ prefix: uid, limit: 1000, offset: 0 }) }); return (await r.json()).map(x => x.name); },
+});
+/** Counts visits and sign-ups: a number per day, nothing about who. Once a day per device and kind. */
+export const hit = k => { try { const d = new Date().toISOString().slice(0, 10), key = 'sw_hit_' + k; if (localStorage.getItem(key) === d) return; localStorage.setItem(key, d); } catch (e) { } Promise.resolve(rest.rpc('hit', { k })).catch(() => { }); };
+
+// the photos are not in the database, so they go first
+export const deleteAccount = async uid => { const p = photos(uid), names = await p.list().catch(() => []); if (names.length) await p.remove(names); const { error } = await sb.rpc('delete_my_account'); if (error) throw error; };
 
 // Sign-in methods switched on in Supabase (Authentication → Sign In / Providers), e.g. { google: true }.
 let provP;

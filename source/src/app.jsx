@@ -11,7 +11,11 @@ import '@fontsource/ibm-plex-sans-arabic/700.css';
 import './styles.css';
 import {dueReminders} from './reminders.js';
 import {merge3,eq} from './merge.js';
-import {sb,syncCloud,deleteAccount,providers,googleSignIn} from './cloud.js';
+import {MORE} from './more-strings.js';
+import {photoAfterPull,loadPhoto,sendPhotos,fileName} from './receipts.js';
+import {canPush,pushOn,pushOff} from './push.js';
+import {SITE} from '../site.mjs';
+import {sb,photos,hit,syncCloud,deleteAccount,providers,googleSignIn} from './cloud.js';
 import {Ctx,Ico3,PageHead,Count,Empty,Bar,Modal,IconBtn} from './ui.jsx';
 import {reviewYear,yearData} from './year.js';
 import {Captcha} from './captcha.jsx';
@@ -33,6 +37,8 @@ const WeeklyReport=React.lazy(()=>import('./weekly.jsx'));
 const TabbyCard=React.lazy(()=>import('./tcard.jsx'));
 const RemitPage=React.lazy(()=>import('./remit.jsx'));
 const SavePlanPage=React.lazy(()=>import('./saveplan.jsx'));
+const BankPage=React.lazy(()=>import('./bank.jsx'));
+const GroupsPage=React.lazy(()=>import('./groups.jsx'));
 const YearReview=React.lazy(()=>import('./year.jsx'));
 import {DEFCATS,uid,norm,guessCat,parse,parseInvoice} from './parse.js';
 import {cyc,setPayday,payLabel,iso,today,addDays,shiftMonth,dim,sum,pad2,pStart,pEnd,inP,daysBetween,pDays,curPeriod,addDays2,addMonths2,schedule,pending,recDate} from './core.js';
@@ -114,7 +120,8 @@ const loadOCR=()=>loadScript('https://cdn.jsdelivr.net/npm/tesseract.js@5.1.1/di
 async function pdfText(pdf){let out='';for(let p=1;p<=pdf.numPages;p++){const pg=await pdf.getPage(p);const tc=await pg.getTextContent();const rows={};tc.items.forEach(it=>{const y=Math.round(it.transform[5]/3);(rows[y]=rows[y]||[]).push(it)});Object.keys(rows).sort((a,b)=>b-a).forEach(y=>{out+=rows[y].sort((a,b)=>a.transform[4]-b.transform[4]).map(i=>i.str).join(' ')+'\n'})}return out}
 async function pdfToImage(pdf){try{const pg=await pdf.getPage(1);const v0=pg.getViewport({scale:1});const vp=pg.getViewport({scale:Math.min(2,1000/v0.width)});const c=document.createElement('canvas');c.width=vp.width;c.height=vp.height;await pg.render({canvasContext:c.getContext('2d'),viewport:vp}).promise;return c.toDataURL('image/jpeg',.7)}catch(e){return null}}
 const isPdf=f=>f.type==='application/pdf'||/\.pdf$/i.test(f.name||'');
-const getRcp=async x=>(await DB.get('rcp:'+x.id))||null;   // receipt images stay on this device
+let cloudFiles=null;   // this account's photo folder, while signed in
+const getRcp=x=>loadPhoto(DB,cloudFiles,x);   // receipt images: on this device, and in the account if that is turned on
 /* Invoice reading with Claude through the Netlify function. Returns null when it isn't set up or fails, so the caller falls back to reading on the phone. */
 const b64=f=>new Promise((res,rej)=>{const r=new FileReader();r.onload=()=>res(String(r.result).split(',')[1]);r.onerror=rej;r.readAsDataURL(f)});
 const aiInvoice=async(f,img,cats)=>{try{
@@ -164,7 +171,7 @@ function TxForm({tx,onSave,onCancel}){const {t,st,cn}=useContext(Ctx);
     {(st.wallets||[]).length>0&&!(f.pay===TCARD&&f.type==='expense')&&<label><small className="mut">{t('wallet')}</small><select value={f.wallet||''} onChange={s('wallet')}>{st.wallets.map(w=><option key={w.id} value={w.id}>{w.name}</option>)}</select></label>}
     <input placeholder={t('note')} value={f.note} onChange={s('note')}/>
     <div className="row" style={{alignItems:'center'}}><label className="btn sec" style={{flex:'0 0 auto',textAlign:'center'}}><Ico3 n="paperclip" s={20}/> {t('attach')}<input type="file" accept="image/*,application/pdf" hidden onChange={async e=>{const fl=e.target.files[0];if(fl){try{setRc(await toReceipt(fl));setDirty(true)}catch(x){notify(t('imgErr'))}}}}/></label>{rc&&<><img src={rc} alt="" style={{height:48,borderRadius:8,flex:'0 0 auto'}}/><IconBtn label={t('del')} onClick={()=>{setRc(null);setDirty(true)}}><Ico3 n="wastebasket" s={22}/></IconBtn></>}</div>
-    <div className="row" style={{justifyContent:'flex-end'}}><button className="btn sec" onClick={onCancel}>{t('cancel')}</button><button className="btn" disabled={bad} style={{opacity:bad?.5:1}} onClick={async()=>{if(dirty)await DB.set('rcp:'+f.id,rc||'');onSave({...f,amount:+f.amount,name:f.name.trim(),hasReceipt:dirty?!!rc:!!(f.hasReceipt||f.receipt),receipt:dirty?'':(f.receipt||'')})}}>{t('save')}</button></div></div>}
+    <div className="row" style={{justifyContent:'flex-end'}}><button className="btn sec" onClick={onCancel}>{t('cancel')}</button><button className="btn" disabled={bad} style={{opacity:bad?.5:1}} onClick={async()=>{if(dirty){await DB.set('rcp:'+f.id,rc||'');if(f.rcAt&&!rc)await DB.set('rcpDel',[...((await DB.get('rcpDel'))||[]),f.id])}onSave({...f,...(dirty?{rcAt:0}:{}),amount:+f.amount,name:f.name.trim(),hasReceipt:dirty?!!rc:!!(f.hasReceipt||f.receipt),receipt:dirty?'':(f.receipt||'')})}}>{t('save')}</button></div></div>}
 
 function QuickAdd(){const {t,st,cn,saveTx,lang}=useContext(Ctx);const [rec,setRec]=useState(null);
   const [text,setText]=useState('');const [rows,setRows]=useState(null);const [type,setType]=useState('expense');const [busy,setBusy]=useState('');const [raw,setRaw]=useState('');
@@ -350,18 +357,20 @@ function Reports(){const {t,live,st,money,month,setMonth,cn,lang,openReport}=use
       <h3 style={{marginTop:18}}>{t('vsBudget')}</h3><div>{money(total)} / {st.budget?money(st.budget):'—'}</div>{st.budget>0&&<Bar pct={total/st.budget*100}/>}</div></div>
     <div className="card"><h3>{t('history')}</h3><ChartBox type="bar" data={{labels:hist.map(h=>h[0]),datasets:[{data:hist.map(h=>h[1]),backgroundColor:hist.map(h=>h[0]===month?'#E0982B':'#4F6BED99'),borderRadius:8,maxBarThickness:38}]}}/></div></div>}
 
-function Settings(){const {t,st,setSt,tx,importTx,cn,lang,doSync,signOut,delAccount,user,openAuth,openIOS,backup,shareApp,startTour,go}=useContext(Ctx);const [nc,setNc]=useState('');const [look,setLook]=useState(null);
+function Settings(){const {t,st,setSt,tx,importTx,cn,lang,doSync,signOut,delAccount,user,openAuth,openIOS,backup,dropPhotos,shareApp,startTour,go}=useContext(Ctx);const [nc,setNc]=useState('');const [look,setLook]=useState(null);const [rcOff,setRcOff]=useState(false);
   const [stats,setStats]=useState(null);useEffect(()=>{if(!user)return;let live=true;sb.rpc('admin_stats').then(({data})=>{if(live&&data)setStats(data)}).catch(()=>{});return()=>{live=false}},[user]);
   const toggleNotify=async e=>{const on=e.target.checked;
-    if(on){if(!('Notification' in window)||!navigator.serviceWorker){notify(t('notifyHint'));return}
+    if(on){if(!('Notification' in window)||!navigator.serviceWorker){notify(t(user?'pushHint':'notifyHint'));return}
       const p=await Notification.requestPermission();if(p!=='granted'){notify(t('notifyDenied'));return}
       try{const reg=await navigator.serviceWorker.ready;if(reg.periodicSync){const ps=await navigator.permissions.query({name:'periodic-background-sync'}).catch(()=>null);if(!ps||ps.state==='granted')await reg.periodicSync.register('sw-reminders',{minInterval:12*36e5})}}catch(x){}
+      if(user)await pushOn(DB).catch(x=>console.warn(x));
       notify(t('notifyOn'))}
-    else{try{const reg=await navigator.serviceWorker.ready;if(reg.periodicSync)await reg.periodicSync.unregister('sw-reminders')}catch(x){}}
+    else{try{const reg=await navigator.serviceWorker.ready;if(reg.periodicSync)await reg.periodicSync.unregister('sw-reminders')}catch(x){}await pushOff(DB).catch(()=>{})}
     setSt({...st,notify:on})};
   const exp=backup;
-  const imp=e=>{const r=new FileReader();r.onload=()=>{try{const d=JSON.parse(r.result);importTx(d.tx||[],d.st);notify(t('imported'))}catch(x){notify(t('badFile'))}};e.target.files[0]&&r.readAsText(e.target.files[0]);e.target.value=''};
+  const imp=e=>{const r=new FileReader();r.onload=()=>{try{const d=JSON.parse(r.result);importTx(d.tx||[],d.st,d.rcp);notify(t('imported'))}catch(x){notify(t('badFile'))}};e.target.files[0]&&r.readAsText(e.target.files[0]);e.target.value=''};
   return <div><PageHead icon="gear" title={t('settings')}/>
+    {rcOff&&<Confirm title={t('rcpOffT')} msg={t('rcpOffM')} okTxt={t('rcpDel')} danger cancelTxt={t('rcpKeep')} onCancel={()=>{setSt({...st,cloudRcp:false});setRcOff(false)}} onOk={async()=>{try{await dropPhotos();setRcOff(false)}catch(e){notify(t('error')+': '+(e.message||e))}}}/>}
     <div className="card account" style={{marginBottom:14}}><h3>{t('account')}</h3>{user?<>
       <div className="itm"><Ico3 n="id-card" s={30}/><div style={{minWidth:0}}><div className="mut" style={{fontSize:12}}>{t('signedInAs')}</div><b style={{overflowWrap:'anywhere'}}>{user.email}</b></div></div>
       <div className="row" style={{marginTop:12}}><button className="btn sec" onClick={signOut}><Ico3 n="door" s={20}/> {t('signOut')}</button><button className="btn sec danger" onClick={delAccount}><Ico3 n="wastebasket" s={20}/> {t('delAccount')}</button></div></>
@@ -379,7 +388,8 @@ function Settings(){const {t,st,setSt,tx,importTx,cn,lang,doSync,signOut,delAcco
       <div><small className="mut">{t('currency')}</small><select value={st.cur||'AED'} onChange={e=>setSt({...st,cur:e.target.value})}>{CURS.map(c=><option key={c} value={c}>{c} · {curName(c,lang)}</option>)}</select><small className="mut">{t('curNote')}</small></div>
       <label className="row"><input type="checkbox" style={{flex:0,width:18}} checked={!!st.dark} onChange={e=>setSt({...st,dark:e.target.checked})}/><span style={{flex:5}}>{t('dark')}</span></label>
       <div><small className="mut">{t('startDay')}</small><input type="number" min="1" max="28" value={st.startDay||1} onChange={e=>setSt({...st,startDay:Math.max(1,Math.min(28,+e.target.value||1))})}/><small className="mut" style={{display:'block',margin:'6px 0'}}>{t('salaryHint')}</small><SalaryButton/></div>
-      <label className="row"><input type="checkbox" style={{flex:0,width:18}} checked={!!st.notify} onChange={toggleNotify}/><span style={{flex:5}}>{t('notify')}<br/><small className="mut">{t('notifyHint')}</small></span></label>
+      <label className="row"><input type="checkbox" style={{flex:0,width:18}} checked={!!st.notify} onChange={toggleNotify}/><span style={{flex:5}}>{t('notify')}<br/><small className="mut">{t(user&&canPush()?'pushHint':'notifyHint')}</small></span></label>
+      {user&&<label className="row"><input id="cloudrcp" type="checkbox" style={{flex:0,width:18}} checked={!!st.cloudRcp} onChange={e=>e.target.checked?setSt({...st,cloudRcp:true}):setRcOff(true)}/><span style={{flex:5}}>{t('cloudRcp')}<br/><small className="mut">{t('cloudRcpHint')}</small></span></label>}
       {user&&<label className="row"><input type="checkbox" style={{flex:0,width:18}} checked={!!st.emailReport} onChange={e=>setSt({...st,emailReport:e.target.checked})}/><span style={{flex:5}}>{t('emailReport')}<br/><small className="mut">{t('emailReportHint')}</small></span></label>}
       <button className="btn" onClick={doSync}>{t('syncNow')}</button><button className="btn sec" onClick={exp}>{t('exportAll')}</button><label className="btn sec" style={{textAlign:'center'}}>{t('importAll')}<input type="file" accept=".json" hidden onChange={imp}/></label></div>
     <div className="card"><h3>{t('category')}</h3><p className="mut" style={{fontSize:12,marginTop:0}}>{t('catLookHint')}</p>{st.cats.map(c=><div key={c.n} className="row" style={{marginBottom:6}}><button className="itm catbtn" style={{flex:3}} onClick={()=>setLook(c)} aria-label={t('catLook')+': '+cn(c.n)}><CatIcon c={c.n} s={24}/><span>{cn(c.n)}</span><i className="cdot" style={{background:catCol(c.n)}}/></button>{!DEFCATS.includes(c.n)&&<IconBtn label={t('del')} onClick={()=>setSt({...st,cats:st.cats.filter(x=>x.n!==c.n)})}><Ico3 n="wastebasket" s={22}/></IconBtn>}</div>)}
@@ -527,14 +537,14 @@ function ShoppingPage(){const {t,st,setSt,saveTx,tx,money}=useContext(Ctx);
 
 /* ---------- app shell ---------- */
 /* ---------- accounts ---------- */
-const AppLogo=({s=72})=><img src="icon-192.png" width={s} height={s} alt="" style={{borderRadius:s/4}}/>;
+const AppLogo=({s=72})=><img src="logo.png" width={s} height={s} alt=""/>;
 function Auth({mode:m0,onClose}){const {t,lang}=useContext(Ctx);const cap=useRef(null);const [mode,setMode]=useState(m0||'in');const [gg,setGg]=useState(false);useEffect(()=>{let on=true;providers().then(p=>{if(on)setGg(!!p.google)});return()=>{on=false}},[]);const [email,setEmail]=useState('');const [pw,setPw]=useState('');const [busy,setBusy]=useState(false);const [msg,setMsg]=useState(null);
   const back=location.origin+location.pathname;
   const err=e=>{const m=String(e&&e.message||e);setMsg({bad:true,txt:/captcha/i.test(m)?t('captchaFail'):/invalid login/i.test(m)?t('wrongLogin'):/not confirmed/i.test(m)?t('confirmFirst'):/already (been )?registered/i.test(m)?t('emailUsed'):/password should|at least|weak/i.test(m)?t('pwShort'):/rate limit|too many/i.test(m)?t('tooMany'):/fetch|network/i.test(m)?t('offline'):m})};
   const go=async e=>{e.preventDefault();setBusy(true);setMsg(null);try{
     const captchaToken=mode!=='newpw'&&cap.current?await cap.current.token():undefined;
     if(mode==='in'){const {error}=await sb.auth.signInWithPassword({email:email.trim(),password:pw,options:{captchaToken}});if(error)throw error}
-    else if(mode==='up'){const {data,error}=await sb.auth.signUp({email:email.trim(),password:pw,options:{emailRedirectTo:back,captchaToken}});if(error)throw error;if(!data.session)setMsg({txt:t('checkEmail')})}
+    else if(mode==='up'){hit('signup');const {data,error}=await sb.auth.signUp({email:email.trim(),password:pw,options:{emailRedirectTo:back,captchaToken}});if(error)throw error;if(!data.session)setMsg({txt:t('checkEmail')})}
     else if(mode==='reset'){const {error}=await sb.auth.resetPasswordForEmail(email.trim(),{redirectTo:back,captchaToken});if(error)throw error;setMsg({txt:t('resetSent')})}
     else{const {error}=await sb.auth.updateUser({password:pw});if(error)throw error;notify(t('pwChanged'));onClose()}
   }catch(x){err(x)}finally{setBusy(false);if(cap.current)cap.current.reset()}};
@@ -555,10 +565,10 @@ function Auth({mode:m0,onClose}){const {t,lang}=useContext(Ctx);const cap=useRef
   </form></div>}
 
 const GoogleG=()=><svg width="18" height="18" viewBox="0 0 48 48" aria-hidden="true"><path fill="#FFC107" d="M43.6 20.5H42V20H24v8h11.3C33.7 32.7 29.2 36 24 36c-6.6 0-12-5.4-12-12s5.4-12 12-12c3.1 0 5.8 1.2 7.9 3.1l5.7-5.7C34 6.1 29.3 4 24 4 12.9 4 4 12.9 4 24s8.9 20 20 20 20-8.9 20-20c0-1.3-.1-2.4-.4-3.5z"/><path fill="#FF3D00" d="M6.3 14.7l6.6 4.8C14.7 15.1 19 12 24 12c3.1 0 5.8 1.2 7.9 3.1l5.7-5.7C34 6.1 29.3 4 24 4 16.3 4 9.7 8.3 6.3 14.7z"/><path fill="#4CAF50" d="M24 44c5.2 0 9.9-2 13.4-5.2l-6.2-5.2C29.2 35.1 26.7 36 24 36c-5.2 0-9.6-3.3-11.3-8l-6.5 5C9.5 39.6 16.2 44 24 44z"/><path fill="#1976D2" d="M43.6 20.5H42V20H24v8h11.3c-.8 2.2-2.2 4.2-4.1 5.6l6.2 5.2C37 39.2 44 34 44 24c0-1.3-.1-2.4-.4-3.5z"/></svg>;
-function Welcome({onAuth,onLocal,onIOS}){const {t,st,setSt}=useContext(Ctx);
+function Welcome({onAuth,onLocal,onIOS}){const {t,st,setSt}=useContext(Ctx);useEffect(()=>hit('welcome'),[]);
   const F=[['receipt','f1'],['credit-card','f2'],['chart-increasing','f3'],['gem-stone','f4']];
   return <div className="welcome"><div className="wl-in">
-    <div className="wl-top"><span className="brand"><img src="favicon-64.png" width="30" height="30" alt=""/><span>Spend<b>Wise</b></span></span>
+    <div className="wl-top"><span className="brand"><img src="logo.png" width="36" height="36" alt=""/><span>Spend<b>Wise</b></span></span>
       <LangSelect value={st.lang} onChange={l=>setSt({...st,lang:l})} style={{width:'auto',minWidth:0,flex:'0 0 auto'}}/></div>
     <div className="wl-hero"><Ico3 n="money-bag" s={96}/><h1>{t('welcomeTitle')}</h1><p>{t('welcomeSub')}</p>
       <button className="btn big" onClick={()=>onAuth('up')}>{t('startFree')}</button>
@@ -566,7 +576,7 @@ function Welcome({onAuth,onLocal,onIOS}){const {t,st,setSt}=useContext(Ctx);
       <button className="linkbtn light" onClick={onLocal}>{t('tryLocal')}</button></div>
     <div className="wl-install"><InstallCard onIOS={onIOS}/></div>
     <div className="wl-feats">{F.map(([ic,k])=><div key={k} className="wl-f"><Ico3 n={ic} s={40}/><div><b>{t(k)}</b><span>{t(k+'d')}</span></div></div>)}</div>
-    <p className="wl-foot"><a href="privacy.html">{t('privacy')}</a> · <a href="terms.html">{t('terms')}</a></p></div></div>}
+    <p className="wl-foot"><a href={st.lang==='ar'?'ar/':'en/'}>{st.lang==='ar'?'كل المميزات':'All features'}</a> · <a href="privacy.html">{t('privacy')}</a> · <a href="terms.html">{t('terms')}</a></p></div></div>}
 
 /* onCancel given: the dialog can't be dismissed by Esc or a tap outside, only by its two buttons */
 const noop=()=>{};
@@ -626,9 +636,13 @@ function App(){
   const [note,setNote]=useState('');const nt=useRef();
   notifyFn=m=>{setNote(m);clearTimeout(nt.current);nt.current=setTimeout(()=>setNote(''),4500)};
   const [more,setMore]=useState(false);const [year,setYear]=useState(null);const [tour,setTour]=useState(false);const [report,setReport]=useState(()=>/[?&]report=1/.test(location.search)?'last':null);const [newTx,setNewTx]=useState(()=>/[?&]new=1/.test(location.search));const [iosHelp,setIosHelp]=useState(false);const [hideInstall,setHideInstall]=useState(()=>{try{return +localStorage.getItem('sw_hideInstall')>Date.now()}catch(e){return false}});
-  useEffect(()=>{if(/[?&](new|report|shared)=1/.test(location.search))history.replaceState(null,'',location.pathname)},[]);   // home-screen shortcut "Add expense"
+  /* invite link to a shared budget (?join=CODE): kept until the person has signed in */
+  const [invite,setInvite]=useState(()=>{try{const m=location.search.match(/[?&]join=([A-Za-z0-9]{4,20})/);if(m){localStorage.setItem('sw_join',m[1]);return m[1]}return localStorage.getItem('sw_join')||''}catch(e){return''}});
+  const clearInvite=()=>{setInvite('');try{localStorage.removeItem('sw_join')}catch(e){}};
+  useEffect(()=>{if(ready&&invite&&user)setPage('groups')},[ready,invite,user&&user.id]);
+  useEffect(()=>{if(/[?&](new|report|shared)=1|[?&]join=/.test(location.search))history.replaceState(null,'',location.pathname)},[]);   // home-screen shortcut "Add expense"
   const [,setLangTick]=useState(0);
-  const lang=st.lang&&(I18N[st.lang]||LOADERS[st.lang])?st.lang:'en',t=k=>(I18N[lang]||{})[k]||I18N.en[k]||k;
+  const lang=st.lang&&(I18N[st.lang]||LOADERS[st.lang])?st.lang:'en',t=k=>(I18N[lang]||{})[k]||(MORE[lang]||{})[k]||I18N.en[k]||MORE.en[k]||k;
   useEffect(()=>{if(I18N[lang]||!LOADERS[lang])return;LOADERS[lang]().then(m=>{I18N[lang]=m.default.ui;CATS[lang]=m.default.cats;setLangTick(x=>x+1)}).catch(()=>{})},[lang]);
   const cur=st.cur||'AED';const fmt=useMemo(()=>moneyFmt(lang,cur),[lang,cur]);
   const money=n=>fmt.format(n||0);
@@ -651,7 +665,7 @@ function App(){
       if(uidRef.current!==uid)return;   // signed out meanwhile
       const m={};(await DB.all()).forEach(r=>m[r.id]=r);
       pendingRecs.forEach(p=>{const c=m[p.id];if(c&&c.updatedAt===p.updatedAt)m[p.id]={...c,synced:true}});
-      res.records.forEach(s=>{const l=m[s.id];if(!l||s.updatedAt>=l.updatedAt)m[s.id]={...s,synced:true,hasReceipt:l?!!l.hasReceipt:false}});
+      res.records.forEach(s=>{const l=m[s.id];if(!l||s.updatedAt>=l.updatedAt)m[s.id]={...s,synced:true,hasReceipt:photoAfterPull(s,l)}});
       const all=Object.values(m);await DB.putMany(all);setTx(all);
       if(res.settings){const S=res.settings,now=await DB.get('st');let v=S;
         if(!preferServer&&local&&now&&now.updatedAt!==local.updatedAt){v={...merge3(local,now,S),updatedAt:Math.max(now.updatedAt,S.updatedAt+1)};again=true}   // edited while syncing: keep that edit, send it next round
@@ -662,17 +676,26 @@ function App(){
     }catch(e){const msg=String(e&&e.message||e);
       if(/jwt|session|not authenticated|401/i.test(msg)){setSs('auth');return}
       console.error(e);setErrMsg(msg.slice(0,120));setSs('error')}
-    finally{syncing.current=false;if(again)setTimeout(()=>doSync(),1500)}
+    finally{syncing.current=false;if(again)setTimeout(()=>doSync(),1500);else sendRc()}
   },[]);
+  const sending=useRef(false);const saveRef=useRef();
+  const sendRc=async()=>{   // photos go after the records, one round at a time
+    if(sending.current||!cloudFiles||!stRef.current.cloudRcp||!navigator.onLine)return;sending.current=true;
+    try{const u=uidRef.current,recs=await sendPhotos(DB,cloudFiles);if(recs.length&&uidRef.current===u)saveRef.current(recs)}catch(e){console.warn(e)}finally{sending.current=false}};
   const timer=useRef();const queueSync=()=>{clearTimeout(timer.current);timer.current=setTimeout(doSync,800)};
 
-  const backup=()=>{const b=new Blob([JSON.stringify({tx,st})],{type:'application/json'});const a=document.createElement('a');a.href=URL.createObjectURL(b);a.download='spendwise-backup-'+today()+'.json';document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),4000);try{localStorage.setItem('sw_bk',today().slice(0,7))}catch(e){}};
-  const shareApp=async()=>{const d={title:'SpendWise',text:t('shareText'),url:'https://e7sply.netlify.app/'};
+  const allPhotos=async()=>{const o={};for(const x of tx.filter(x=>!x.deleted&&x.hasReceipt)){const v=await getRcp(x).catch(()=>null);if(v)o[x.id]=v}return o};
+  /* stop keeping photos in the account and delete them there; this device gets its copies first */
+  const dropPhotos=async()=>{const u=uidRef.current;notify(t('rcpPull'));const got=await allPhotos();const lost=tx.filter(x=>!x.deleted&&x.rcAt&&!got[x.id]);if(lost.length)throw new Error(t('offline'));
+    const n=await cloudFiles.list();if(n.length)await cloudFiles.remove(n);if(uidRef.current!==u)return;
+    await setSt({...stRef.current,cloudRcp:false});const on=(await DB.all()).filter(x=>x.rcAt);if(on.length)await saveTx(on.map(x=>({...x,rcAt:0,hasReceipt:!!got[x.id]})));notify(t('rcpGone'))};
+  const backup=async()=>{notify(t('backupWait'));const rcp=await allPhotos();setNote('');const b=new Blob([JSON.stringify({tx,st,rcp})],{type:'application/json'});const a=document.createElement('a');a.href=URL.createObjectURL(b);a.download='spendwise-backup-'+today()+'.json';document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),4000);try{localStorage.setItem('sw_bk',today().slice(0,7))}catch(e){}};
+  const shareApp=async()=>{const d={title:'SpendWise',text:t('shareText'),url:SITE};
     if(navigator.share){try{await navigator.share(d)}catch(e){}return}
     try{await navigator.clipboard.writeText(d.text+' '+d.url);notify(t('linkCopied'))}catch(e){notify(d.url)}};
   const wipe=async()=>{const f=freshSt(stRef.current);await DB.clear();await DB.set('st',f);setTx([]);setStRaw(f)};   // keep language, theme and currency
   /* first sign-in on this device: whose data is here? */
-  const adopt=async u=>{if(uidRef.current===u.id)return;uidRef.current=u.id;setUser(u);setAuth(null);setWelcome(false);
+  const adopt=async u=>{if(uidRef.current===u.id)return;uidRef.current=u.id;cloudFiles=photos(u.id);setUser(u);setAuth(null);setWelcome(false);
     const owner=await DB.get('owner');
     if(owner===u.id){doSync(true);return}
     if(owner){await wipe();await DB.set('owner',u.id);doSync(true,true);return}   // another account used this device before
@@ -682,8 +705,8 @@ function App(){
   const migrate=async yes=>{const u=uidRef.current;setAsk(null);
     if(yes){const all=await DB.all();await DB.putMany(all.map(r=>({...r,synced:false,updatedAt:r.updatedAt||Date.now()})));await DB.set('owner',u);doSync(true)}
     else{await wipe();await DB.set('owner',u);doSync(true,true)}};
-  const endSession=async()=>{uidRef.current=null;try{await sb.auth.signOut({scope:'local'})}catch(e){}await wipe();setUser(null);setSs('local');setAsk(null);setPage('dashboard');setWelcome(true)};
-  const signOut=async()=>{await doSync(true);setAsk({kind:'out',left:(await DB.all()).filter(r=>!r.synced).length})};
+  const endSession=async()=>{uidRef.current=null;cloudFiles=null;await pushOff(DB).catch(()=>{});try{await sb.auth.signOut({scope:'local'})}catch(e){}await wipe();setUser(null);setSs('local');setAsk(null);setPage('dashboard');setWelcome(true)};
+  const signOut=async()=>{await doSync(true);const a=await DB.all();setAsk({kind:'out',left:a.filter(r=>!r.synced).length,photos:a.filter(r=>!r.deleted&&r.hasReceipt&&!r.rcAt).length})};
   const delAccount=()=>setAsk({kind:'delete'});
 
   useEffect(()=>{(async()=>{const all=await DB.all();const s=await DB.get('st');setTx(all);if(s)setStRaw(ensureCat(s));
@@ -701,11 +724,13 @@ function App(){
 
   const saveTx=async recs=>{const now=Date.now();const out=recs.map(r=>({createdAt:now,...r,updatedAt:now,synced:false,deleted:!!r.deleted}));await DB.putMany(out);
     setTx(p=>{const m={};p.forEach(x=>m[x.id]=x);out.forEach(x=>m[x.id]=x);return Object.values(m)});queueSync()};
+  saveRef.current=saveTx;
   const delMany=xs=>{saveTx(xs.map(x=>({...x,deleted:true})));setToast(xs);clearTimeout(tt.current);tt.current=setTimeout(()=>setToast(null),7000)};
   const delTx=x=>delMany([x]);
   const undo=()=>{saveTx(toast.map(x=>({...x,deleted:false})));setToast(null)};
   const setSt=async n0=>{const {budget0,...n}=n0;if(budget0!==undefined)n.budget=budget0;const v={...n,updatedAt:Date.now()};setStRaw(v);await DB.set('st',v);queueSync()};
-  const importTx=async(recs,s)=>{const now=Date.now();const out=recs.map(r=>({...r,updatedAt:now,synced:false}));await DB.putMany(out);setTx(p=>{const m={};p.forEach(x=>m[x.id]=x);out.forEach(x=>m[x.id]=x);return Object.values(m)});if(s)setSt(s);else queueSync()};
+  const importTx=async(recs,s,rcp)=>{const now=Date.now(),ph=rcp&&typeof rcp==='object'?rcp:{},has=id=>/^data:image\//.test(ph[id]||'');for(const r of recs)if(has(r.id))await DB.set('rcp:'+r.id,ph[r.id]);
+    const out=recs.map(r=>({...r,...(has(r.id)?{hasReceipt:true,rcAt:0}:{}),updatedAt:now,synced:false}));await DB.putMany(out);setTx(p=>{const m={};p.forEach(x=>m[x.id]=x);out.forEach(x=>m[x.id]=x);return Object.values(m)});if(s)setSt(s);else queueSync()};
 
   const stRef=useRef(st);stRef.current=st;
   const genRec=useCallback(async()=>{
@@ -733,32 +758,37 @@ function App(){
     const reg=('Notification' in window)&&Notification.permission==='granted'&&navigator.serviceWorker?await navigator.serviceWorker.getRegistration():null;
     for(const r of fresh){if(reg)await reg.showNotification(r.title,{body:r.body,tag:r.id,data:{url:r.url||'./'},icon:'icon-192.png',badge:'favicon-64.png',lang,dir:lang==='ar'?'rtl':'ltr'});seen.add(r.id)}
     if(!reg&&!fresh[0].url)notify(fresh[0].title+' — '+fresh[0].body.split('\n')[0]);
-    await DB.set('seenRem',[...seen].slice(-300))}catch(e){console.warn(e)}},1500);return()=>clearTimeout(h)},[ready,tx,st]);
+    await DB.set('seenRem',[...seen].slice(-300));if(user)sb.rpc('push_seen',{ids:fresh.map(r=>r.id)}).then(()=>{},()=>{})}catch(e){console.warn(e)}},1500);return()=>clearTimeout(h)},[ready,tx,st]);
+  /* keep this device on the server's reminder list */
+  useEffect(()=>{if(!ready||!user||!st.notify||!canPush()||Notification.permission!=='granted')return;const h=setTimeout(()=>pushOn(DB).catch(e=>console.warn(e)),4000);return()=>clearTimeout(h)},[ready,user&&user.id,!!st.notify]);
+  /* ask the browser not to clear this site's data when space runs low */
+  useEffect(()=>{if(!ready||!live.length||!navigator.storage||!navigator.storage.persist)return;try{if(localStorage.getItem('sw_persist'))return;localStorage.setItem('sw_persist','1')}catch(e){return}navigator.storage.persisted().then(p=>p||navigator.storage.persist()).catch(()=>{})},[ready,live.length>0]);
+  useEffect(()=>{const f=()=>hit('install');addEventListener('appinstalled',f);return()=>removeEventListener('appinstalled',f)},[]);
   const pend=tx.filter(x=>!x.synced).length;
   const label=ss==='syncing'?t('syncing'):ss==='offline'?t('offline'):ss==='auth'?t('needLogin'):ss==='error'?t('error')+' ('+errMsg+')':ss==='local'?t('local'):pend?pend+' '+t('pending'):t('synced');
   const tone=ss==='error'||ss==='auth'?'bad':ss==='offline'||ss==='syncing'||pend?'warn':'ok';
   if(!ready)return null;
   if(locked&&lockCfg())return <Ctx.Provider value={{t,st,setSt,lang}}><LockScreen onUnlock={()=>setLocked(false)} onForgot={async()=>{if(uidRef.current)await endSession();else{await wipe();setWelcome(true)}setLocked(false)}}/></Ctx.Provider>;
-  if(welcome)return <Ctx.Provider value={{t,st,setSt,lang}}><Welcome onIOS={()=>setIosHelp(true)} onAuth={setAuth} onLocal={async()=>{await DB.set('localOnly',true);setWelcome(false)}}/>{auth&&<Auth mode={auth} onClose={()=>setAuth(null)}/>}{iosHelp&&<IOSInstall onClose={()=>setIosHelp(false)}/>}{note&&<div className="toast" role="status"><span>{note}</span></div>}</Ctx.Provider>;
-  const nav=['dashboard','transactions','calendar','budget','reports','fx','remit','tabby','recur','savePlan','goals','wallets','debts','shopping',...(isAdmin?['admin']:[]),'settings'];
+  if(welcome)return <Ctx.Provider value={{t,st,setSt,lang}}><Welcome onIOS={()=>setIosHelp(true)} onAuth={setAuth} onLocal={async()=>{hit('local');await DB.set('localOnly',true);setWelcome(false)}}/>{auth&&<Auth mode={auth} onClose={()=>setAuth(null)}/>}{iosHelp&&<IOSInstall onClose={()=>setIosHelp(false)}/>}{note&&<div className="toast" role="status"><span>{note}</span></div>}</Ctx.Provider>;
+  const nav=['dashboard','transactions','calendar','budget','reports','fx','remit','tabby','recur','savePlan','goals','wallets','debts','groups','bank','shopping',...(isAdmin?['admin']:[]),'settings'];
   const main4=['dashboard','transactions','budget'];
   const go=k=>{setPage(k);setMore(false);scrollTo(0,0)};
-  const Page={dashboard:Dashboard,transactions:Transactions,budget:Budget,reports:Reports,fx:FxPage,remit:RemitRoute,savePlan:SavePlanRoute,tabby:TabbyPage,recur:RecurringPage,goals:GoalsPage,calendar:CalendarPage,shopping:ShoppingPage,settings:Settings,wallets:WalletsPage,debts:DebtsPage,admin:AdminRoute}[page==='admin'&&!isAdmin?'dashboard':page];
+  const Page={dashboard:Dashboard,transactions:Transactions,budget:Budget,reports:Reports,fx:FxPage,remit:RemitRoute,savePlan:SavePlanRoute,tabby:TabbyPage,recur:RecurringPage,goals:GoalsPage,calendar:CalendarPage,shopping:ShoppingPage,settings:Settings,wallets:WalletsPage,debts:DebtsPage,groups:GroupsRoute,bank:BankRoute,admin:AdminRoute}[page==='admin'&&!isAdmin?'dashboard':page];
   const syncPill=<button className={'sync '+tone} onClick={()=>ss==='local'?setAuth('up'):ss==='auth'?setAuth('in'):doSync(true)} title={label}><i/>{label}</button>;
   const tabBtn=k=><button key={k} className={'tb'+(page===k?' on':'')} onClick={()=>go(k)}><Ico3 n={PAGEICON[k]} s={26}/><span>{t(k)}</span></button>;
-  return <Ctx.Provider value={{t,st:stv,setSt,tx,live,money,cn,lang,month,setMonth,saveTx,delTx,delMany,importTx,alerts,CatIcon,doSync,signOut,delAccount,user,openAuth:setAuth,openIOS:()=>setIosHelp(true),openReport:setReport,openYear:setYear,backup,shareApp,go,notify,isAdmin,startTour:()=>{go('dashboard');setTimeout(()=>setTour(true),350)}}}>
+  return <Ctx.Provider value={{t,st:stv,setSt,tx,live,money,cn,lang,month,setMonth,saveTx,delTx,delMany,importTx,alerts,CatIcon,doSync,signOut,delAccount,user,openAuth:setAuth,openIOS:()=>setIosHelp(true),openReport:setReport,openYear:setYear,backup,dropPhotos,invite,clearInvite,shareApp,go,notify,isAdmin,startTour:()=>{go('dashboard');setTimeout(()=>setTour(true),350)}}}>
     <div className="app">
-      <aside><h1><img src="favicon-64.png" width="30" height="30" alt=""/><span>Spend<b>Wise</b></span></h1>
+      <aside><h1><img src="logo.png" width="36" height="36" alt=""/><span>Spend<b>Wise</b></span></h1>
         {nav.map(k=><button key={k} className={'nav'+(page===k?' on':'')} onClick={()=>go(k)} aria-current={page===k?'page':undefined}><Ico3 n={PAGEICON[k]} s={24}/>{t(k==='admin'?'adminPage':k)}</button>)}
         <div style={{marginTop:'auto'}}>{syncPill}</div></aside>
-      <header className="mtop"><div className="brand"><img src="favicon-64.png" width="28" height="28" alt=""/><span>Spend<b>Wise</b></span></div>{syncPill}</header>
+      <header className="mtop"><div className="brand"><img src="logo.png" width="34" height="34" alt=""/><span>Spend<b>Wise</b></span></div>{syncPill}</header>
       <main>{page==='dashboard'&&!hideInstall&&live.length>=3&&<InstallCard onIOS={()=>setIosHelp(true)} onHide={()=>{setHideInstall(true);try{localStorage.setItem('sw_hideInstall',Date.now()+30*864e5)}catch(e){}}}/>}<ErrorBoundary page={page} fallback={()=><div className="card" style={{textAlign:'center'}}><Ico3 n="toolbox" s={48}/><p>{t('crash')}</p><button className="btn" onClick={()=>location.reload()}>{t('reload')}</button></div>}><Page/></ErrorBoundary></main>
       <nav className="tabbar" aria-label="main">{main4.slice(0,2).map(tabBtn)}
         <button className="fab" aria-label={t('newTx')} onClick={()=>setNewTx(true)}><Ico3 n="plus" s={26}/></button>
         {main4.slice(2,3).map(tabBtn)}
         <button className={'tb'+(!main4.includes(page)?' on':'')} onClick={()=>setMore(true)}><Ico3 n={PAGEICON.more} s={26}/><span>{t('more')}</span></button></nav>
     </div>
-    {more&&<Modal sheet onClose={()=>setMore(false)}><div className="moregrid">{[...(isAdmin?['admin']:[]),...(hasYear?['year']:[]),'reports','fx','remit','calendar','tabby','recur','savePlan','goals','wallets','debts','shopping','settings','feedback','share'].map(k=><button key={k} className={'mg'+(page===k?' on':'')} onClick={()=>{if(k==='share'){setMore(false);shareApp()}else if(k==='feedback'){setMore(false);setFb(true)}else if(k==='year'){setMore(false);setYear(yr)}else go(k)}}><Ico3 n={PAGEICON[k]} s={44}/><span>{t(k==='share'?'shareApp':k==='feedback'?'feedbackShort':k==='year'?'yearShort':k==='admin'?'adminPage':k)}</span></button>)}</div></Modal>}
+    {more&&<Modal sheet onClose={()=>setMore(false)}><div className="moregrid">{[...(isAdmin?['admin']:[]),...(hasYear?['year']:[]),'reports','fx','remit','calendar','tabby','recur','savePlan','goals','wallets','debts','groups','bank','shopping','settings','feedback','share'].map(k=><button key={k} className={'mg'+(page===k?' on':'')} onClick={()=>{if(k==='share'){setMore(false);shareApp()}else if(k==='feedback'){setMore(false);setFb(true)}else if(k==='year'){setMore(false);setYear(yr)}else go(k)}}><Ico3 n={PAGEICON[k]} s={44}/><span>{t(k==='share'?'shareApp':k==='feedback'?'feedbackShort':k==='year'?'yearShort':k==='admin'?'adminPage':k)}</span></button>)}</div></Modal>}
     {newTx&&<Modal onClose={()=>setNewTx(false)}><h3>{t('newTx')}</h3><TxForm tx={{id:uid()}} onCancel={()=>setNewTx(false)} onSave={r=>{saveTx([r]);setNewTx(false);notifyFn(t('saved2'))}}/></Modal>}
     {auth&&<Auth mode={auth} onClose={()=>setAuth(null)}/>}
     {fb&&<Feedback onClose={()=>setFb(false)}/>}
@@ -768,12 +798,14 @@ function App(){
     {tour&&page==='dashboard'&&<Tour onDone={()=>{setTour(false);if(!st.toured)setSt({...st,toured:true})}}/>}
     {iosHelp&&<IOSInstall onClose={()=>setIosHelp(false)}/>}
     {ask&&ask.kind==='migrate'&&<Confirm title={t('migrateTitle')} msg={ask.n>0?t('migrateMsg').replace('{n}',ask.n):t('migrateMsgSt')} okTxt={t('migrateYes')} onOk={()=>migrate(true)} cancelTxt={t('migrateNo')} onCancel={()=>migrate(false)}/>}
-    {ask&&ask.kind==='out'&&<Confirm title={t('signOut')} msg={t('signOutMsg')} warn={ask.left?t('unsynced').replace('{n}',ask.left):''} okTxt={t('signOut')} onOk={endSession} onClose={()=>setAsk(null)}/>}
-    {ask&&ask.kind==='delete'&&<Confirm title={t('delAccount')} msg={t('delAccountMsg')} okTxt={t('delForever')} danger onOk={async()=>{try{await deleteAccount();await endSession();notify(t('accountDeleted'))}catch(e){notify(t('error')+': '+(e.message||e))}}} onClose={()=>setAsk(null)}/>}
+    {ask&&ask.kind==='out'&&<Confirm title={t('signOut')} msg={t('signOutMsg')} warn={[ask.left?t('unsynced').replace('{n}',ask.left):'',ask.photos?t('outPhotos').replace('{n}',ask.photos):''].filter(Boolean).join(' ')} okTxt={t('signOut')} onOk={endSession} onClose={()=>setAsk(null)}/>}
+    {ask&&ask.kind==='delete'&&<Confirm title={t('delAccount')} msg={t('delAccountMsg')} okTxt={t('delForever')} danger onOk={async()=>{try{await deleteAccount(user.id);await endSession();notify(t('accountDeleted'))}catch(e){notify(t('error')+': '+(e.message||e))}}} onClose={()=>setAsk(null)}/>}
     {toast&&<div className="toast"><span>{t('deletedMsg')}{toast.length>1?' ('+toast.length+')':''}</span><button onClick={undo}><Ico3 n="undo" s={20}/> {t('undo')}</button></div>}
     {note&&!toast&&<div className="toast" role="status"><span>{note}</span><button aria-label="close" onClick={()=>setNote('')}><Ico3 n="cross-mark" s={16}/></button></div>}
   </Ctx.Provider>}
 const RemitRoute=()=><React.Suspense fallback={<p className="mut">…</p>}><RemitPage/></React.Suspense>;
+const GroupsRoute=()=>{const {invite,clearInvite}=useContext(Ctx);return <React.Suspense fallback={<p className="mut">…</p>}><GroupsPage invite={invite} onInviteUsed={clearInvite}/></React.Suspense>};
+const BankRoute=()=><React.Suspense fallback={<p className="mut">…</p>}><BankPage loadEJ={loadEJ}/></React.Suspense>;
 const SavePlanRoute=()=><React.Suspense fallback={<p className="mut">…</p>}><SavePlanPage/></React.Suspense>;
 const AdminRoute=()=><React.Suspense fallback={<p className="mut">…</p>}><AdminPage ChartBox={ChartBox}/></React.Suspense>;
 initErrorLog();

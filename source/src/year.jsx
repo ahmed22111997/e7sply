@@ -6,6 +6,8 @@ import { toCanvas } from 'html-to-image';
 import { yearData } from './year.js';
 import { YS } from './year-strings.js';
 import { locale } from './currency.js';
+import { SITE } from '../site.mjs';
+const HOST = SITE.replace(/^https?:\/\/|\/$/g, '');
 
 const ICON = { 'Groceries': 'shopping-cart', 'Fish & Seafood': 'fish', 'Vegetables & Fruits': 'red-apple', 'Restaurants & Takeaway': 'hamburger', 'Transportation': 'automobile', 'Housing': 'house', 'Utilities': 'light-bulb', 'Shopping': 'shopping-bags', 'Healthcare': 'pill', 'Entertainment': 'clapper-board', 'Tabby Installments': 'credit-card', 'Family Transfers': 'money-with-wings', 'Other': 'package' };
 const BG = { total: ['#2C4A9A', '#0E1B3D'], cat: ['#1E8F6B', '#08382B'], place: ['#B4541F', '#431A08'], peak: ['#7A4BC2', '#2A1450'], big: ['#B43A5E', '#420F22'], rest: ['#1C7F9C', '#06303D'], saved: ['#2E8B57', '#0B3320'], sum: ['#1B2E66', '#0B1430'] };
@@ -25,7 +27,7 @@ const CSS = `
 .yr button:focus-visible,.yr input:focus-visible{outline:3px solid #fff;outline-offset:2px}
 .yc{width:360px;height:640px;box-sizing:border-box;padding:30px 28px 24px;display:flex;flex-direction:column;color:#fff;font-family:'IBM Plex Sans Arabic',system-ui,'Segoe UI',sans-serif;text-align:start}
 .yc *{box-sizing:border-box}.yc img{max-width:none;flex:0 0 auto}
-.yc .b{display:flex;align-items:center;gap:8px;font-weight:700;font-size:16px}.yc .b img{border-radius:8px}.yc .b em{font-style:normal;color:#F2B654}.yc .b u{text-decoration:none;margin-inline-start:auto;font-size:15px;opacity:.85}
+.yc .b{display:flex;align-items:center;gap:8px;font-weight:700;font-size:16px}.yc .b em{font-style:normal;color:#F2B654}.yc .b u{text-decoration:none;margin-inline-start:auto;font-size:15px;opacity:.85}
 .yc .m{flex:1;display:flex;flex-direction:column;justify-content:center;gap:12px;min-height:0}
 .yc .m>img{margin-bottom:8px}
 .yc .l{font-size:19px;opacity:.88;line-height:1.4}
@@ -83,9 +85,9 @@ function Card({ k, d, L, lang, money, cn, amounts }) {
   }
   const [a, b] = BG[k];
   return <div className="yc" dir={lang === 'ar' ? 'rtl' : 'ltr'} style={{ background: `radial-gradient(circle at 80% 8%,${a} 0%,${b} 78%)` }}>
-    <div className="b"><img src="icon-192.png" width="30" height="30" alt="" /><span dir="ltr">Spend<em>Wise</em></span><u>{d.year}</u></div>
+    <div className="b"><img src="logo.png" width="30" height="30" alt="" /><span dir="ltr">Spend<em>Wise</em></span><u>{d.year}</u></div>
     <div className="m">{body}</div>
-    <div className="f"><span>{L.cta}</span><b>e7sply.netlify.app</b></div>
+    <div className="f"><span>{L.cta}</span><b>{HOST}</b></div>
   </div>;
 }
 

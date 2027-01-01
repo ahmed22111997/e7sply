@@ -10,6 +10,7 @@ const S = {
     chart: 'Last 30 days', signups: 'Sign-ups', active: 'Active', langs: 'Languages', curs: 'Currencies', providers: 'Sign-in', features: 'Features in use', f_wallets: 'Wallets', f_debts: 'Debts', f_goals: 'Goals', f_tabby: 'Tabby', f_challenges: 'Challenges', f_budget: 'Budget set',
     list: 'Accounts', search: 'Search by email', joined: 'Joined', last: 'Last active', plan: 'Plan', more: 'Show more', none: 'Nothing yet', admin: 'admin',
     fb: 'Feedback', fbNew: 'New only', fbAll: 'All', done: 'Done', reopen: 'Reopen', reply: 'Reply', idea: 'Idea', bug: 'Problem', other: 'Other',
+    vis: 'From visit to account (30 days)', v_welcome: 'Opened the welcome page', v_guide: 'Read a guide page', v_local: 'Tried without an account', v_signup: 'Filled in sign-up', v_accounts: 'New accounts', v_install: 'Installed', v_push: 'Get push reminders', v_groups: 'Shared budgets', v_receipts: 'Keep photos in the account', visHint: 'One count a day per device. No cookies and nothing about who they are.',
     err: 'Crash reports', clear: 'Clear all', times: 'times', clearQ: 'Delete all crash reports?',
     mail: 'Monthly email', mailHint: 'Sends last month’s summary of your own account to your email, to check how it looks. Needs the Netlify settings in the README.', mailSend: 'Send me a test', mailOk: 'Sent. Check your inbox.', mailErr: 'Not sent',
     privacy: 'Emails and counts only. Nobody’s transactions are shown here.', never: '—' },
@@ -17,6 +18,7 @@ const S = {
     chart: 'آخر 30 يوم', signups: 'تسجيلات', active: 'نشطين', langs: 'اللغات', curs: 'العملات', providers: 'طريقة الدخول', features: 'المميزات المستخدمة', f_wallets: 'المحافظ', f_debts: 'السلف', f_goals: 'الأهداف', f_tabby: 'تابي', f_challenges: 'التحديات', f_budget: 'حاطين ميزانية',
     list: 'الحسابات', search: 'دوّر بالإيميل', joined: 'سجّل', last: 'آخر نشاط', plan: 'الخطة', more: 'اعرض أكتر', none: 'لسه مفيش', admin: 'أدمن',
     fb: 'الاقتراحات والمشاكل', fbNew: 'الجديد بس', fbAll: 'الكل', done: 'خلصت', reopen: 'رجّعها', reply: 'رد', idea: 'اقتراح', bug: 'مشكلة', other: 'تاني',
+    vis: 'من الزيارة للحساب (30 يوم)', v_welcome: 'فتحوا صفحة البداية', v_guide: 'قروا صفحة تعريف', v_local: 'جرّبوا من غير حساب', v_signup: 'ملوا فورم التسجيل', v_accounts: 'حسابات جديدة', v_install: 'ثبّتوا التطبيق', v_push: 'بيوصلهم تنبيهات', v_groups: 'ميزانيات مشتركة', v_receipts: 'بيحفظوا الصور في الحساب', visHint: 'كل جهاز بيتعد مرة واحدة في اليوم. من غير cookies ومن غير أي معلومة عن مين.',
     err: 'الأخطاء', clear: 'امسح الكل', times: 'مرة', clearQ: 'تمسح كل الأخطاء؟',
     mail: 'الإيميل الشهري', mailHint: 'بيبعتلك ملخص الشهر اللي فات لحسابك إنت على إيميلك، عشان تشوف شكله. محتاج إعدادات Netlify اللي في الـ README.', mailSend: 'ابعتلي نسخة تجربة', mailOk: 'اتبعت. بص على الإيميل.', mailErr: 'ما اتبعتش',
     privacy: 'إيميلات وأرقام بس. مفيش معاملات حد بتظهر هنا.', never: '—' },
@@ -29,7 +31,7 @@ const lastOf = u => [u.last_sign_in_at, u.last_seen, u.last_tx].filter(Boolean).
 export default function AdminPage({ ChartBox }) {
   const { lang } = useContext(Ctx);
   const L = S[lang] || S.en, n = v => (+v || 0).toLocaleString('en');
-  const [stats, setStats] = useState(null); const [daily, setDaily] = useState([]); const [bd, setBd] = useState(null);
+  const [stats, setStats] = useState(null); const [daily, setDaily] = useState([]); const [bd, setBd] = useState(null); const [vis, setVis] = useState(null);
   const [q, setQ] = useState(''); const [users, setUsers] = useState({ total: 0, rows: [] }); const [busy, setBusy] = useState(false);
   const [fb, setFb] = useState([]); const [fbNew, setFbNew] = useState(true); const [errs, setErrs] = useState([]); const [ask, setAsk] = useState(false); const [mail, setMail] = useState('');
   const loadUsers = useCallback(async (qq, more) => { const { data } = await sb.rpc('admin_users', { q: qq, lim: 50, off: more ? users.rows.length : 0 }); if (data) setUsers(more ? { total: data.total, rows: [...users.rows, ...data.rows] } : data); }, [users]);
@@ -37,6 +39,7 @@ export default function AdminPage({ ChartBox }) {
     setBusy(true);
     const [a, b, c, e] = await Promise.all([sb.rpc('admin_stats'), sb.rpc('admin_daily', { days: 30 }), sb.rpc('admin_breakdown'), sb.rpc('admin_errors')]);
     if (a.data) setStats(a.data); if (b.data) setDaily(b.data); if (c.data) setBd(c.data); if (e.data) setErrs(e.data);
+    sb.rpc('admin_visits', { days: 30 }).then(({ data }) => data && setVis(data), () => { });
     await loadUsers(q, false); await loadFb(fbNew); setBusy(false);
   };
   const loadFb = async only => { const { data } = await sb.rpc('admin_feedback', { only_new: only }); if (data) setFb(data); };
@@ -54,6 +57,7 @@ export default function AdminPage({ ChartBox }) {
     {daily.length > 0 && <div className="card" style={{ margin: '14px 0' }}><h3>{L.chart}</h3><ChartBox type="bar" data={{ labels: daily.map(d => String(d.d).slice(5)), datasets: [
       { type: 'line', label: L.active, data: daily.map(d => d.active), borderColor: '#4F6BED', backgroundColor: '#4F6BED22', tension: .35, pointRadius: 0, borderWidth: 2.5, fill: true },
       { label: L.signups, data: daily.map(d => d.signups), backgroundColor: '#E0982B', borderRadius: 6, maxBarThickness: 18 }] }} options={{ plugins: { legend: { display: true } } }} /></div>}
+    {vis && <div className="card" style={{ marginBottom: 14 }}><h3>{L.vis}</h3>{(() => { const k = vis.kinds || {}, rows = [['welcome', k.welcome], ['guide', k.guide], ['local', k.local], ['signup', k.signup], ['accounts', vis.accounts], ['install', k.install], ['push', vis.push], ['groups', vis.groups], ['receipts', vis.receipts]], max = Math.max(1, ...rows.map(r => +r[1] || 0)); return rows.map(([a, v]) => <div key={a} className="brow"><span>{L['v_' + a]}</span><div className="bar"><i style={{ width: (+v || 0) / max * 100 + '%' }} /></div><b>{n(v)}</b></div>); })()}<p className="mut" style={{ fontSize: 12, marginBottom: 0 }}>{L.visHint}</p></div>}
     {bd && <div className="grid two" style={{ marginBottom: 14 }}>
       <Breakdown title={L.features} rows={Object.entries(bd.features || {}).map(([k, v]) => ({ k: L['f_' + k] || k, n: v })).sort((a, b) => b.n - a.n)} />
       <Breakdown title={L.langs} rows={bd.langs || []} /><Breakdown title={L.curs} rows={bd.curs || []} /><Breakdown title={L.providers} rows={bd.providers || []} /></div>}

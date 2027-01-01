@@ -12,7 +12,6 @@ img{max-width:100%}
 /* sidebar (desktop) */
 aside{width:236px;background:linear-gradient(180deg,var(--navy2) 0%,var(--navy) 55%);color:#C9D2EA;padding:22px 14px;position:sticky;top:0;height:100vh;display:flex;flex-direction:column;gap:3px;flex:0 0 auto}
 aside h1{color:#fff;font-size:21px;margin:0 6px 20px;font-weight:700;display:flex;align-items:center;gap:10px}aside h1 b,.brand b{color:var(--ac)}
-aside h1 img{border-radius:9px}
 .nav{display:flex;align-items:center;gap:12px;padding:10px 12px;border-radius:12px;border:0;background:none;cursor:pointer;color:inherit;text-align:start;transition:background .2s,color .2s}
 .nav img{transition:transform .2s}.nav:hover img{transform:scale(1.12)}
 .nav:hover{background:rgba(255,255,255,.08);color:#fff}
@@ -60,7 +59,7 @@ textarea{min-height:80px;resize:vertical}
 .btn.chip{border-radius:999px;padding:6px 14px 6px 8px;min-height:38px}
 [dir=rtl] .btn.chip{padding:6px 8px 6px 14px}
 .acts{display:inline-flex;gap:6px}
-.row{display:flex;gap:10px;flex-wrap:wrap;align-items:center}.row>*{flex:1;min-width:110px}.row>.btn{flex:0 0 auto;min-width:0}
+.row{display:flex;gap:10px;flex-wrap:wrap;align-items:center}.row>*{flex:1;min-width:110px}.row>.btn{flex:0 0 auto;min-width:0}.row>input[type=checkbox]{flex:0 0 18px!important;min-width:0}
 .itm{display:flex;align-items:center;gap:10px;min-width:0}
 .nowrap{white-space:nowrap}
 .paid{display:inline-flex;align-items:center;gap:6px;color:var(--ok);font-weight:600}
@@ -95,7 +94,7 @@ input[type=checkbox]{width:18px;height:18px;min-height:0;padding:0;accent-color:
   aside{display:none}
   .app{flex-direction:column}
   .mtop{display:flex;position:sticky;top:0;z-index:20;align-items:center;justify-content:space-between;gap:10px;padding:10px 14px;padding-top:max(10px,env(safe-area-inset-top));background:var(--navy);color:#fff}
-  .brand{display:flex;align-items:center;gap:8px;font-weight:700;font-size:18px}.brand img{border-radius:8px}
+  .brand{display:flex;align-items:center;gap:8px;font-weight:700;font-size:18px}
   .mtop .sync{width:auto;max-width:55%;padding:6px 10px;color:#C9D2EA}
   main{padding:16px 14px calc(96px + env(safe-area-inset-bottom))}
   .tabbar{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));align-items:end;position:fixed;bottom:0;left:0;right:0;z-index:20;background:var(--card);border-top:1px solid var(--bd);padding:6px 6px calc(6px + env(safe-area-inset-bottom));box-shadow:0 -6px 20px rgba(14,27,61,.08)}
@@ -355,3 +354,12 @@ aside>*{flex:0 0 auto}
 .segs button[aria-selected=true]{background:#E0982B;color:#14213D}
 .tcb{display:block;font-size:24px;margin:4px 0}.tclate{color:var(--bad);font-weight:600}
 .rlog:has(.btn.sm){flex-wrap:wrap}.rlog:has(.btn.sm) .rlog-t{flex:1 1 90px}
+
+/* Bank statement and shared budget */
+.bcols{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:10px;margin-top:12px}
+.blist{display:grid;margin-top:8px}.blist>div{display:flex;align-items:center;gap:10px;padding:10px 0;border-bottom:1px solid var(--bd)}.blist>div:last-child{border-bottom:0}.blist>.off{opacity:.55}
+.blist>div>input[type=checkbox]{flex:0 0 auto;width:20px;height:20px}.blist>div>b{white-space:nowrap}.bl-in{color:var(--ok)}
+.bl-n{flex:1;min-width:0}.bl-n b{display:block;font-weight:600;overflow-wrap:anywhere}.bl-n small{display:block}.bl-n select{margin-top:6px;padding:6px 8px;font-size:13px}
+.bsave{position:sticky;bottom:calc(78px + env(safe-area-inset-bottom));display:flex;gap:8px;padding:12px 0;z-index:3}.bsave .btn{flex:1}@media(min-width:900px){.bsave{bottom:8px}}
+.gcard{display:flex;align-items:center;gap:12px;width:100%;margin-bottom:10px;cursor:pointer;text-align:start;font:inherit;color:inherit}.gcard b{flex:1}
+.gpay{display:flex;align-items:center;gap:10px;padding:8px 0;flex-wrap:wrap}.gpay span{flex:1;min-width:120px}.gcode{font-size:24px;font-weight:700;letter-spacing:3px;text-align:center;padding:12px;border:1px dashed var(--bd);border-radius:12px;user-select:all}

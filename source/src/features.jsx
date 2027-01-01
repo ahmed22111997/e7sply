@@ -207,7 +207,7 @@ export function LockScreen({ onUnlock, onForgot }) {
   };
   if (!cfg) { onUnlock(); return null; }
   return <div className="lock" role="dialog" aria-modal="true" aria-label={t('lockTitle')}>
-    <img src="icon-192.png" width="72" height="72" alt="" style={{ borderRadius: 18 }} />
+    <img src="logo.png" width="72" height="72" alt="" />
     <h2>{t('lockTitle')}</h2><p className="mut">{wait ? t('lockWait').replace('{s}', wait) : err || t('lockEnter')}</p>
     <PinPad len={cfg.len || 4} onDone={check} disabled={!!wait} />
     {cfg.bio && <button className="btn sec" onClick={bio}><Fingerprint size={18} /> {t('lockBio')}</button>}

@@ -12,7 +12,7 @@ import MLF from './fonts/NotoSansMalayalam_400Regular.ttf';
 import MLB from './fonts/NotoSansMalayalam_700Bold.ttf';
 import HIF from './fonts/NotoSansDevanagari_400Regular.ttf';
 import HIB from './fonts/NotoSansDevanagari_700Bold.ttf';
-import LOGO from '../public/icon-192.png';
+import LOGO from '../public/logo.png';
 import { CAT_AR } from '../src/catnames.js';
 import ru from '../src/i18n/ru.js';
 import hi from '../src/i18n/hi.js';
@@ -118,7 +118,7 @@ export async function statementPdf(u, mon, { email = '', issued = new Date() } =
     doc.save(); const g = doc.linearGradient(0, 0, W, hh); g.stop(0, NAVY2).stop(1, NAVY); doc.rect(0, 0, W, hh).fill(g); doc.restore();
     doc.save(); doc.circle(rtl ? 40 : W - 40, first ? 20 : 8, first ? 90 : 46).fillOpacity(0.18).fill(GOLD); doc.restore();
     const lx = rtl ? W - M - 30 : M;
-    doc.save(); doc.roundedRect(lx, first ? 26 : 14, 30, 30, 8).clip(); doc.image(B(LOGO), lx, first ? 26 : 14, { width: 30, height: 30 }); doc.restore();
+    doc.image(B(LOGO), lx, first ? 26 : 14, { width: 30, height: 30 });
     const bx = rtl ? M : M + 40, bw = CW - 40;
     // brand is always "SpendWise" in Latin
     setF('la', true, 16); const sw = doc.widthOfString('Spend'), ww = doc.widthOfString('Wise');

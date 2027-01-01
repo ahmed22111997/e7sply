@@ -1,0 +1,26 @@
+{
+	"appId": "com.e7sply.spendwise",
+	"appName": "SpendWise",
+	"webDir": "www",
+	"backgroundColor": "#0E1B3D",
+	"android": {
+		"allowMixedContent": false
+	},
+	"plugins": {
+		"SplashScreen": {
+			"launchShowDuration": 6000,
+			"launchAutoHide": true,
+			"launchFadeOutDuration": 200,
+			"backgroundColor": "#0E1B3D",
+			"androidScaleType": "CENTER_CROP",
+			"showSpinner": false
+		},
+		"SystemBars": {
+			"style": "DARK"
+		},
+		"LocalNotifications": {
+			"smallIcon": "ic_stat_spendwise",
+			"iconColor": "#E0982B"
+		}
+	}
+}

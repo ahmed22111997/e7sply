@@ -1,6 +1,6 @@
 // 3D icons (Fluent Emoji 3D by Microsoft, MIT; files in public/icons/3d, list in scripts/icons.json).
 // One icon per page, the same in the side bar, the bottom bar and the "More" sheet.
-export const PAGEICON = { dashboard: 'house', transactions: 'receipt', calendar: 'spiral-calendar', budget: 'coin', reports: 'bar-chart', fx: 'currency-exchange', remit: 'money-with-wings', tabby: 'credit-card', recur: 'repeat-button', savePlan: 'gem-stone', goals: 'trophy', wallets: 'purse', debts: 'handshake', shopping: 'shopping-cart', admin: 'crown', settings: 'gear', more: 'card-index-dividers', year: 'party-popper', feedback: 'speech-balloon', share: 'megaphone' };
+export const PAGEICON = { dashboard: 'house', transactions: 'receipt', calendar: 'spiral-calendar', budget: 'coin', reports: 'bar-chart', fx: 'currency-exchange', remit: 'money-with-wings', tabby: 'credit-card', recur: 'repeat-button', savePlan: 'gem-stone', goals: 'trophy', wallets: 'purse', debts: 'handshake', groups: 'house', bank: 'bank', shopping: 'shopping-cart', admin: 'crown', settings: 'gear', more: 'card-index-dividers', year: 'party-popper', feedback: 'speech-balloon', share: 'megaphone' };
 
 // Icon for a category or goal the person named themselves, from words in the name (Arabic and English mostly). First match wins.
 const WORDS = [

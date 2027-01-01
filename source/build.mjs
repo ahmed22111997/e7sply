@@ -4,6 +4,8 @@ import path from 'node:path';
 import * as esbuild from 'esbuild';
 import { readFileSync, writeFileSync, rmSync, mkdirSync, cpSync } from 'node:fs';
 import { basename } from 'node:path';
+import { SITE } from './site.mjs';
+import { writePages } from './pages.mjs';
 const OUT = '../files';
 rmSync(OUT + '/assets', { recursive: true, force: true });
 rmSync(OUT + '/icons', { recursive: true, force: true });
@@ -21,9 +23,10 @@ const rel = f => f.replace(/^\.\.\/files\//, '');
 // preload the Arabic + Latin 400/600 subsets, the ones the first screen needs
 const fonts = outs.filter(f => /ibm-plex-sans-arabic-(arabic|latin)-(400|600)-normal-.*\.woff2$/.test(f));
 const preload = fonts.map(f => `<link rel="preload" href="${rel(f)}" as="font" type="font/woff2" crossorigin>`).join('\n');
-let html = readFileSync('index.template.html', 'utf8').replace('%%JS%%', rel(js)).replace('%%CSS%%', rel(css)).replace('%%PRELOAD%%', preload);
+let html = readFileSync('index.template.html', 'utf8').replace('%%JS%%', rel(js)).replace('%%CSS%%', rel(css)).replace('%%PRELOAD%%', preload).replaceAll('%%SITE%%', SITE);
 writeFileSync(OUT + '/index.html', html);
 cpSync('public', OUT, { recursive: true });
+writePages(OUT);
 // service worker: bundled (it shares the reminder logic with the app) and stamped so each deploy gets a fresh cache
 await esbuild.build({
   entryPoints: ['src/sw.js'], bundle: true, minify: true, format: 'iife', target: ['es2019'], outfile: OUT + '/sw.js',
@@ -36,7 +39,7 @@ const embedUnicodeData = { name: 'embed-unicode-data', setup(b) {
 } };
 // Netlify functions: bundled with their dependencies (Anthropic SDK), so Netlify needs no npm install
 await esbuild.build({
-  entryPoints: ['functions/api.mjs', 'functions/invoice.mjs', 'functions/monthly-email.mjs', 'functions/report-test.mjs'], bundle: true, platform: 'node', target: 'node18', format: 'cjs',
+  entryPoints: ['functions/api.mjs', 'functions/invoice.mjs', 'functions/monthly-email.mjs', 'functions/push-reminders.mjs', 'functions/report-test.mjs'], bundle: true, platform: 'node', target: 'node18', format: 'cjs',
   outdir: OUT + '/netlify/functions', legalComments: 'none', logLevel: 'warning', loader: { '.ttf': 'binary', '.png': 'binary' }, plugins: [embedUnicodeData],
 });
 for (const f of outs) console.log((r.metafile.outputs[f].bytes / 1024).toFixed(1).padStart(8) + ' KB  ' + f);
