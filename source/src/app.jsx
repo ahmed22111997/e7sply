@@ -130,7 +130,7 @@ const aiInvoice=async(f,img,cats)=>{try{
   if(!r.ok)return null;const o=r.ok;const store=(o.store||'').trim(),items=(o.items||'').trim();
   return{name:(store&&items?store+' – '+items:store||items||'Invoice').slice(0,80),amount:o.amount>0?String(o.amount):'',date:o.date||'',cat:o.category||'Other',pay:o.payment||'Cash',note:[o.invoice_no?'Invoice '+o.invoice_no:'',o.currency&&o.currency!=='AED'?o.currency:''].filter(Boolean).join(' · ')}
 }catch(e){return null}};
-const toReceipt=async f=>{if(isPdf(f)){const L=await loadPDF();const pdf=await L.getDocument({data:await f.arrayBuffer()}).promise;const im=await pdfToImage(pdf);if(!im)throw new Error('pdf render');return im}return shrink(f)};
+const toReceipt=async f=>{if(isPdf(f)){const L=await loadPDF();const pdf=await L.getDocument({data:await f.arrayBuffer(),isEvalSupported:false}).promise;const im=await pdfToImage(pdf);if(!im)throw new Error('pdf render');return im}return shrink(f)};
 /* Before OCR: scale to ~1600px on the long side (small photos are enlarged), turn grey, and stretch the contrast
    (ignoring the darkest and lightest 1%). Helps Tesseract with dim, faded or low-resolution receipt photos. */
 const prepOCR=src=>new Promise((res,rej)=>{const url=typeof src==='string'?src:URL.createObjectURL(src);const im=new Image();
@@ -183,7 +183,7 @@ function QuickAdd(){const {t,st,cn,saveTx,lang}=useContext(Ctx);const [rec,setRe
     try{if(AI_INVOICE){setBusy(t('aiReading'));const img=await toReceipt(f).catch(()=>null);const r=await aiInvoice(f,img,st.cats);
         if(r){setRaw('');setType('expense');setRows([{key:uid(),name:r.name,amount:r.amount,qty:'',cat:r.cat,date:r.date||today(),pay:r.pay,note:r.note,rcp:img}]);return}}
       setBusy(t('reading'));let tx='',img=null;
-      if(isPdf(f)){const L=await loadPDF();const pdf=await L.getDocument({data:await f.arrayBuffer()}).promise;tx=await pdfText(pdf);img=await pdfToImage(pdf);if(tx.replace(/\s/g,'').length<20){if(!img)throw new Error('empty pdf');tx=await ocr(img)}}
+      if(isPdf(f)){const L=await loadPDF();const pdf=await L.getDocument({data:await f.arrayBuffer(),isEvalSupported:false}).promise;tx=await pdfText(pdf);img=await pdfToImage(pdf);if(tx.replace(/\s/g,'').length<20){if(!img)throw new Error('empty pdf');tx=await ocr(img)}}
       else{img=await shrink(f);tx=await ocr(f)}
       const inv=parseInvoice(tx,st.cats);setRaw(tx);setType('expense');
       setRows([{key:uid(),name:inv.name,amount:inv.amount,qty:'',cat:inv.cat,date:inv.date||today(),pay:inv.pay,note:inv.note,rcp:img}]);
@@ -805,7 +805,7 @@ function App(){
   </Ctx.Provider>}
 const RemitRoute=()=><React.Suspense fallback={<p className="mut">…</p>}><RemitPage/></React.Suspense>;
 const GroupsRoute=()=>{const {invite,clearInvite}=useContext(Ctx);return <React.Suspense fallback={<p className="mut">…</p>}><GroupsPage invite={invite} onInviteUsed={clearInvite}/></React.Suspense>};
-const BankRoute=()=><React.Suspense fallback={<p className="mut">…</p>}><BankPage loadEJ={loadEJ}/></React.Suspense>;
+const BankRoute=()=><React.Suspense fallback={<p className="mut">…</p>}><BankPage loadEJ={loadEJ} loadPDF={loadPDF}/></React.Suspense>;
 const SavePlanRoute=()=><React.Suspense fallback={<p className="mut">…</p>}><SavePlanPage/></React.Suspense>;
 const AdminRoute=()=><React.Suspense fallback={<p className="mut">…</p>}><AdminPage ChartBox={ChartBox}/></React.Suspense>;
 initErrorLog();

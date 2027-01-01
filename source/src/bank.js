@@ -48,7 +48,7 @@ export function toAmount(v) {
   const n = parseFloat(s); return isFinite(n) ? { n, sign } : null;
 }
 
-const COL = {
+export const COL = {
   date: /^(transaction |txn |trans\.? |posting |post |value |booking )?date\b|^(ال)?تاريخ|дата/i,
   out: /debit|withdraw|paid out|money out|^dr\b|مدين|سحب|مصروف/i,
   in: /credit(?! card)|deposit|paid in|money in|^cr\b|دائن|(ا|إ)يداع/i,
@@ -60,9 +60,9 @@ export function findColumns(rows) {
   for (let i = 0; i < Math.min(rows.length, 40); i++) {
     const c = rows[i].map(x => String(x ?? '').trim()), at = (re, not = []) => c.findIndex((x, j) => x && x.length < 50 && re.test(x) && !not.includes(j));
     const kind = at(/^(dr\s*\/\s*cr|cr\s*\/\s*dr|d\s*\/\s*c|debit\s*\/\s*credit|type|transaction type|indicator|نوع.*)$/i), bal = at(COL.bal), date = at(COL.date, [bal]); if (date < 0) continue;
-    const no = [date, bal, kind], o = at(COL.out, no), n = at(COL.in, [...no, o]), amount = o >= 0 && n >= 0 ? -1 : at(COL.amount, [...no]);
+    const no = [date, bal, kind], o = at(COL.out, no), n = at(COL.in, [...no, o]), fx = c.flatMap((x, j) => (/foreign|original|orig\.|transaction currency/i.test(x) ? [j] : [])), am = at(COL.amount, [...no, ...fx]), amount = o >= 0 && n >= 0 ? -1 : am >= 0 ? am : at(COL.amount, [...no]);
     if (amount < 0 && o < 0 && n < 0) continue;
-    return { head: i, date, desc: at(COL.desc, [...no, o, n, amount]), amount: amount >= 0 ? amount : -1, out: amount >= 0 ? -1 : o, in: amount >= 0 ? -1 : n, kind };
+    return { head: i, date, desc: at(COL.desc, [...no, o, n, amount]), amount: amount >= 0 ? amount : -1, out: amount >= 0 ? -1 : o, in: amount >= 0 ? -1 : n, kind, bal };
   }
   return null;
 }
@@ -70,7 +70,7 @@ const tidy = s => String(s ?? '').replace(/\s+/g, ' ').replace(/^(pos|ecom|card|
 /** Rows -> [{ date, name, amount, type, cat, dup }]. `flip`: in a one-column file, plain amounts are money in, not spending. */
 export function toRecords(rows, map, { cats = [], have = [], flip = false } = {}) {
   const body = rows.slice(map.head + 1), mdy = monthFirst(body.map(r => r[map.date])), out = [];
-  const signed = map.amount >= 0 && body.some(r => { const a = toAmount(r[map.amount]); return a && a.sign; });
+  const minus = map.amount >= 0 && body.some(r => { const a = toAmount(r[map.amount]); return a && a.sign < 0; });   // then a plain amount is money in; a card file marks only the credits (CR)
   const by = new Map(); have.forEach(x => { if (!x.deleted) { const k = x.type + '|' + (+x.amount).toFixed(2); by.set(k, [...(by.get(k) || []), x.date]); } });
   for (const r of body) {
     const date = toDate(r[map.date], mdy); if (!date) continue;
@@ -79,7 +79,7 @@ export function toRecords(rows, map, { cats = [], have = [], flip = false } = {}
       const a = toAmount(r[map.amount]); if (!a || !a.n) continue; n = a.n;
       const k = map.kind >= 0 ? String(r[map.kind] ?? '') : '';
       if (/^\s*(cr?|credit|deposit|in)\b|دائن|إيداع|ايداع/i.test(k)) type = 'income'; else if (/^\s*(dr?|debit|withdraw\w*|out)\b|مدين|سحب/i.test(k)) type = 'expense';
-      else if (signed) type = a.sign < 0 ? 'expense' : 'income'; else type = flip ? 'income' : 'expense';
+      else if (a.sign) type = a.sign < 0 ? 'expense' : 'income'; else type = minus || flip ? 'income' : 'expense';
     } else {
       const o = map.out >= 0 ? toAmount(r[map.out]) : null, i = map.in >= 0 ? toAmount(r[map.in]) : null;
       if (o && o.n) n = o.n; else if (i && i.n) { n = i.n; type = 'income'; } else continue;
