@@ -537,7 +537,7 @@ function ShoppingPage(){const {t,st,setSt,saveTx,tx,money}=useContext(Ctx);
 
 /* ---------- app shell ---------- */
 /* ---------- accounts ---------- */
-const AppLogo=({s=72})=><img src="icon-192.png" width={s} height={s} alt="" style={{borderRadius:s/4}}/>;
+const AppLogo=({s=72})=><img src="logo.png" width={s} height={s} alt=""/>;
 function Auth({mode:m0,onClose}){const {t,lang}=useContext(Ctx);const cap=useRef(null);const [mode,setMode]=useState(m0||'in');const [gg,setGg]=useState(false);useEffect(()=>{let on=true;providers().then(p=>{if(on)setGg(!!p.google)});return()=>{on=false}},[]);const [email,setEmail]=useState('');const [pw,setPw]=useState('');const [busy,setBusy]=useState(false);const [msg,setMsg]=useState(null);
   const back=location.origin+location.pathname;
   const err=e=>{const m=String(e&&e.message||e);setMsg({bad:true,txt:/captcha/i.test(m)?t('captchaFail'):/invalid login/i.test(m)?t('wrongLogin'):/not confirmed/i.test(m)?t('confirmFirst'):/already (been )?registered/i.test(m)?t('emailUsed'):/password should|at least|weak/i.test(m)?t('pwShort'):/rate limit|too many/i.test(m)?t('tooMany'):/fetch|network/i.test(m)?t('offline'):m})};
@@ -568,7 +568,7 @@ const GoogleG=()=><svg width="18" height="18" viewBox="0 0 48 48" aria-hidden="t
 function Welcome({onAuth,onLocal,onIOS}){const {t,st,setSt}=useContext(Ctx);useEffect(()=>hit('welcome'),[]);
   const F=[['receipt','f1'],['credit-card','f2'],['chart-increasing','f3'],['gem-stone','f4']];
   return <div className="welcome"><div className="wl-in">
-    <div className="wl-top"><span className="brand"><img src="favicon-64.png" width="30" height="30" alt=""/><span>Spend<b>Wise</b></span></span>
+    <div className="wl-top"><span className="brand"><img src="logo.png" width="36" height="36" alt=""/><span>Spend<b>Wise</b></span></span>
       <LangSelect value={st.lang} onChange={l=>setSt({...st,lang:l})} style={{width:'auto',minWidth:0,flex:'0 0 auto'}}/></div>
     <div className="wl-hero"><Ico3 n="money-bag" s={96}/><h1>{t('welcomeTitle')}</h1><p>{t('welcomeSub')}</p>
       <button className="btn big" onClick={()=>onAuth('up')}>{t('startFree')}</button>
@@ -778,10 +778,10 @@ function App(){
   const tabBtn=k=><button key={k} className={'tb'+(page===k?' on':'')} onClick={()=>go(k)}><Ico3 n={PAGEICON[k]} s={26}/><span>{t(k)}</span></button>;
   return <Ctx.Provider value={{t,st:stv,setSt,tx,live,money,cn,lang,month,setMonth,saveTx,delTx,delMany,importTx,alerts,CatIcon,doSync,signOut,delAccount,user,openAuth:setAuth,openIOS:()=>setIosHelp(true),openReport:setReport,openYear:setYear,backup,dropPhotos,invite,clearInvite,shareApp,go,notify,isAdmin,startTour:()=>{go('dashboard');setTimeout(()=>setTour(true),350)}}}>
     <div className="app">
-      <aside><h1><img src="favicon-64.png" width="30" height="30" alt=""/><span>Spend<b>Wise</b></span></h1>
+      <aside><h1><img src="logo.png" width="36" height="36" alt=""/><span>Spend<b>Wise</b></span></h1>
         {nav.map(k=><button key={k} className={'nav'+(page===k?' on':'')} onClick={()=>go(k)} aria-current={page===k?'page':undefined}><Ico3 n={PAGEICON[k]} s={24}/>{t(k==='admin'?'adminPage':k)}</button>)}
         <div style={{marginTop:'auto'}}>{syncPill}</div></aside>
-      <header className="mtop"><div className="brand"><img src="favicon-64.png" width="28" height="28" alt=""/><span>Spend<b>Wise</b></span></div>{syncPill}</header>
+      <header className="mtop"><div className="brand"><img src="logo.png" width="34" height="34" alt=""/><span>Spend<b>Wise</b></span></div>{syncPill}</header>
       <main>{page==='dashboard'&&!hideInstall&&live.length>=3&&<InstallCard onIOS={()=>setIosHelp(true)} onHide={()=>{setHideInstall(true);try{localStorage.setItem('sw_hideInstall',Date.now()+30*864e5)}catch(e){}}}/>}<ErrorBoundary page={page} fallback={()=><div className="card" style={{textAlign:'center'}}><Ico3 n="toolbox" s={48}/><p>{t('crash')}</p><button className="btn" onClick={()=>location.reload()}>{t('reload')}</button></div>}><Page/></ErrorBoundary></main>
       <nav className="tabbar" aria-label="main">{main4.slice(0,2).map(tabBtn)}
         <button className="fab" aria-label={t('newTx')} onClick={()=>setNewTx(true)}><Ico3 n="plus" s={26}/></button>

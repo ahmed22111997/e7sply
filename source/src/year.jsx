@@ -27,7 +27,7 @@ const CSS = `
 .yr button:focus-visible,.yr input:focus-visible{outline:3px solid #fff;outline-offset:2px}
 .yc{width:360px;height:640px;box-sizing:border-box;padding:30px 28px 24px;display:flex;flex-direction:column;color:#fff;font-family:'IBM Plex Sans Arabic',system-ui,'Segoe UI',sans-serif;text-align:start}
 .yc *{box-sizing:border-box}.yc img{max-width:none;flex:0 0 auto}
-.yc .b{display:flex;align-items:center;gap:8px;font-weight:700;font-size:16px}.yc .b img{border-radius:8px}.yc .b em{font-style:normal;color:#F2B654}.yc .b u{text-decoration:none;margin-inline-start:auto;font-size:15px;opacity:.85}
+.yc .b{display:flex;align-items:center;gap:8px;font-weight:700;font-size:16px}.yc .b em{font-style:normal;color:#F2B654}.yc .b u{text-decoration:none;margin-inline-start:auto;font-size:15px;opacity:.85}
 .yc .m{flex:1;display:flex;flex-direction:column;justify-content:center;gap:12px;min-height:0}
 .yc .m>img{margin-bottom:8px}
 .yc .l{font-size:19px;opacity:.88;line-height:1.4}
@@ -85,7 +85,7 @@ function Card({ k, d, L, lang, money, cn, amounts }) {
   }
   const [a, b] = BG[k];
   return <div className="yc" dir={lang === 'ar' ? 'rtl' : 'ltr'} style={{ background: `radial-gradient(circle at 80% 8%,${a} 0%,${b} 78%)` }}>
-    <div className="b"><img src="icon-192.png" width="30" height="30" alt="" /><span dir="ltr">Spend<em>Wise</em></span><u>{d.year}</u></div>
+    <div className="b"><img src="logo.png" width="30" height="30" alt="" /><span dir="ltr">Spend<em>Wise</em></span><u>{d.year}</u></div>
     <div className="m">{body}</div>
     <div className="f"><span>{L.cta}</span><b>{HOST}</b></div>
   </div>;

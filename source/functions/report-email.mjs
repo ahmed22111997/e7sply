@@ -58,7 +58,7 @@ export async function buildMail(u, mon) {
     + '<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="max-width:560px;background:#ffffff;border:1px solid #E4E7EF;border-radius:20px;overflow:hidden">'
     // header
     + '<tr><td style="background:#0E1B3D;background-image:linear-gradient(225deg,#1B2E66,#0E1B3D);padding:24px 26px;text-align:' + al + ';color:#ffffff">'
-    + '<img src="' + SITE + 'icon-192.png" width="34" height="34" alt="" style="border-radius:9px;vertical-align:middle"> <span style="font-size:17px;font-weight:700;vertical-align:middle;' + iso + '">Spend<span style="color:#F2B654">Wise</span></span>'
+    + '<img src="' + SITE + 'logo.png" width="34" height="34" alt="" style="vertical-align:middle"> <span style="font-size:17px;font-weight:700;vertical-align:middle;' + iso + '">Spend<span style="color:#F2B654">Wise</span></span>'
     + '<div style="font-size:21px;font-weight:700;margin-top:16px">' + esc(L.title) + '</div>'
     + '<div style="font-size:14px;color:#AFC0E6;margin-top:4px">' + esc(m) + '</div></td></tr>'
     // message

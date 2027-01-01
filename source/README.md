@@ -74,3 +74,4 @@
 ## الأيقونات
 - أيقونات الـ 3D من **Fluent Emoji** بتاعة Microsoft، ورخصتها MIT. متخزنة في `public/icons/3d` بصيغة WebP مقاس 160px، والقايمة في `scripts/icons.json`.
 - `npm run icons -- <فولدر assets من حزمة @lobehub/fluent-emoji-3d>` بيعيد توليدها، وبيعمل كمان أيقونات التطبيق نفسه.
+- اللوجو جوه التطبيق والإيميل والـ PDF هو `public/logo.png` (الكيس لوحده)، وأيقونة الشاشة الرئيسية `icon-*.png` (الكيس على خلفية كحلي).

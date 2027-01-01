@@ -57,7 +57,7 @@ export function writePages(out) {
 <meta property="og:type" content="website"><meta property="og:title" content="${esc(d.title)}"><meta property="og:description" content="${esc(d.desc)}"><meta property="og:url" content="${url(l, p.path)}"><meta property="og:image" content="${SITE}og.jpg"><meta name="twitter:card" content="summary_large_image">
 <meta name="theme-color" content="#0E1B3D"><link rel="icon" type="image/png" href="${up}favicon-64.png"><style>${CSS}</style>
 ${ld.map(x => `<script type="application/ld+json">${JSON.stringify(x).replace(/</g, '\\u003c')}</script>`).join('\n')}</head>
-<body><header><div class="in"><div class="top"><a class="brand" href="${p.path ? '../' : './'}"><img src="${up}favicon-64.png" width="30" height="30" alt=""><span dir="ltr">Spend<b>Wise</b></span></a><a href="${up}${o}/${p.path}" hreflang="${o}" lang="${o}">${u.other}</a></div>
+<body><header><div class="in"><div class="top"><a class="brand" href="${p.path ? '../' : './'}"><img src="${up}logo.png" width="36" height="36" alt=""><span dir="ltr">Spend<b>Wise</b></span></a><a href="${up}${o}/${p.path}" hreflang="${o}" lang="${o}">${u.other}</a></div>
 <img src="${up}icons/3d/${p.icon}.webp" width="96" height="96" alt=""><h1>${esc(d.h1)}</h1><p class="lead">${esc(d.lead)}</p><a class="cta" href="${up}">${u.open}</a><p class="try">${u.try}</p></div></header>
 <main><div class="g">${d.sec.map(([h, t, to]) => `<section class="c"><h2>${esc(h)}</h2><p>${esc(t)}</p>${to ? `<a href="${to}">${u.more}<span style="position:absolute;clip-path:inset(50%)"> ${esc(h)}</span></a>` : ''}</section>`).join('\n')}</div>
 <h2 class="q">${u.faq}</h2>${d.faq.map(([q, a]) => `<details><summary>${esc(q)}</summary><p>${esc(a)}</p></details>`).join('\n')}</main>

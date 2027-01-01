@@ -27,10 +27,10 @@
 <script>if(matchMedia('(prefers-color-scheme: dark)').matches)document.documentElement.style.background='#0B1226';</script>
 %%PRELOAD%%
 <link rel="stylesheet" href="%%CSS%%">
-<style>#boot{position:fixed;inset:0;display:grid;place-items:center;background:#0E1B3D}#boot img{width:84px;height:84px;border-radius:20px;animation:b 1.2s ease-in-out infinite}@keyframes b{50%{transform:scale(.92);opacity:.8}}#root:not(:empty)+#boot{display:none}</style>
+<style>#boot{position:fixed;inset:0;display:grid;place-items:center;background:#0E1B3D}#boot img{width:112px;height:112px;animation:b 1.2s ease-in-out infinite}@keyframes b{50%{transform:scale(.92);opacity:.8}}#root:not(:empty)+#boot{display:none}</style>
 </head>
 <body>
-<div id="root"></div><div id="boot"><img src="icon-192.png" alt="SpendWise"></div><noscript><p><a href="ar/">SpendWise بالعربي</a> · <a href="en/">SpendWise in English</a></p></noscript>
+<div id="root"></div><div id="boot"><img src="logo.png" alt="SpendWise"></div><noscript><p><a href="ar/">SpendWise بالعربي</a> · <a href="en/">SpendWise in English</a></p></noscript>
 <script type="module" src="%%JS%%"></script>
 <script>if('serviceWorker' in navigator&&/^https?:$/.test(location.protocol)&&location.hostname.indexOf('googleusercontent')<0)addEventListener('load',function(){navigator.serviceWorker.register('sw.js').catch(function(){})})</script>
 </body>

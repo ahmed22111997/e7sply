@@ -20,7 +20,7 @@ const CSS = `
 .rp img{max-width:none}
 .rp .h{position:relative;border-radius:26px;padding:24px 28px;color:#fff;overflow:hidden;background:radial-gradient(circle at 85% 10%,#2C4A9A 0%,#1B2E66 38%,#0E1B3D 80%);box-shadow:0 18px 40px rgba(14,27,61,.28),inset 0 1px 0 rgba(255,255,255,.12)}
 .rp .h:after{content:'';position:absolute;inset:auto -60px -90px auto;width:260px;height:260px;border-radius:50%;background:radial-gradient(circle,rgba(240,169,58,.35),transparent 70%)}
-.rp .brand{display:flex;align-items:center;gap:10px;font-weight:700;font-size:20px}.rp .brand b{color:#F0A93A}.rp .brand img{border-radius:10px}
+.rp .brand{display:flex;align-items:center;gap:10px;font-weight:700;font-size:20px}.rp .brand b{color:#F0A93A}
 .rp .h h1{margin:14px 0 2px;font-size:34px;letter-spacing:-.5px;line-height:1.15}
 .rp .h p{margin:0;color:#B9C4E4;font-size:15px}
 .rp .h .big{position:absolute;inset-inline-end:26px;top:22px;filter:drop-shadow(0 12px 18px rgba(0,0,0,.35));z-index:1}
@@ -75,7 +75,7 @@ function Sheet({ d, r, L, lang, money, cn, catCol, email, dir }) {
   const bp = d.budget ? Math.min(100, d.budget.pct) : 0, R = 30, C = 2 * Math.PI * R;
   return <div className="rp" dir={dir}>
     <div className="h">
-      <div className="brand"><img src="icon-192.png" width="34" height="34" alt="" /><span>Spend<b>Wise</b></span></div>
+      <div className="brand"><img src="logo.png" width="34" height="34" alt="" /><span>Spend<b>Wise</b></span></div>
       <I n="page-facing-up" s={92} style={{ position: 'absolute', insetInlineEnd: 26, top: 22, filter: 'drop-shadow(0 12px 18px rgba(0,0,0,.35))', zIndex: 1 }} />
       <h1>{L.title[r.kind]}</h1>
       <p>{range}{email ? ' · ' + email : ''}</p>
