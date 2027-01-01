@@ -16,6 +16,11 @@ create table auth.users (id uuid primary key, email text, phone text, encrypted_
   confirmed_at timestamptz generated always as (created_at) stored);
 create table auth.identities (id uuid primary key default gen_random_uuid(), user_id uuid not null references auth.users on delete cascade, provider text, identity_data jsonb, email text generated always as (lower(identity_data->>'email')) stored);
 create function auth.uid() returns uuid language sql stable as $$ select nullif(current_setting('request.jwt.claim.sub', true), '')::uuid $$;
+-- file storage, as far as schema.sql uses it
+create schema storage;
+create table storage.buckets (id text primary key, name text, public boolean, file_size_limit bigint, allowed_mime_types text[]);
+create table storage.objects (id uuid primary key default gen_random_uuid(), bucket_id text, name text, unique (bucket_id, name));
+alter table storage.objects enable row level security;
 SQL
 done
 sql src < "$HERE/../supabase/schema.sql" >/dev/null

@@ -27,3 +27,7 @@
 # Monthly summary emails: 05:00 UTC (09:00 UAE) on the 1st–7th. Does nothing until the env vars are set.
 [functions."monthly-email"]
   schedule = "0 5 1-7 * *"
+
+# Reminders by push: every hour, for whoever's clock shows 9 to 11 in the morning. Does nothing until VAPID_PRIVATE_KEY is set.
+[functions."push-reminders"]
+  schedule = "0 * * * *"

@@ -39,7 +39,7 @@ async function checkReminders() {
   const db = await idb();
   const kv = k => req(db.transaction('kv').objectStore('kv').get(k)).then(r => r && r.v);
   const st = await kv('st');
-  if (!st || !st.notify) return;
+  if (!st || !st.notify || (await kv('pushOn'))) return;   // the server sends them
   const recs = await req(db.transaction('tx').objectStore('tx').getAll());
   const seen = new Set((await kv('seenRem')) || []);
   const fmt = moneyFmt(st.lang, st.cur || 'AED');
@@ -50,6 +50,16 @@ async function checkReminders() {
   }
   if (fresh.length) await req(db.transaction('kv', 'readwrite').objectStore('kv').put({ k: 'seenRem', v: [...seen].slice(-300) }));
 }
+// reminders from the server (functions/push-reminders.mjs)
+self.addEventListener('push', e => e.waitUntil((async () => {
+  let d = {}; try { d = e.data.json(); } catch (x) {}
+  const list = Array.isArray(d.r) && d.r.length ? d.r : [{ id: 'sw', title: 'SpendWise', body: '' }];   // a push must always show something
+  for (const r of list) await self.registration.showNotification(r.title, { body: r.body, tag: r.id, data: { url: r.url || './' }, icon: 'icon-192.png', badge: 'favicon-64.png', lang: d.lang, dir: d.lang === 'ar' ? 'rtl' : 'ltr' });
+  try {
+    const db = await idb(), s = db.transaction('kv', 'readwrite').objectStore('kv'), old = ((await req(s.get('seenRem'))) || {}).v || [];
+    await req(s.put({ k: 'seenRem', v: [...new Set([...old, ...list.map(r => r.id)])].slice(-300) }));   // the app will not show them again
+  } catch (x) {}
+})()));
 self.addEventListener('periodicsync', e => { if (e.tag === 'sw-reminders') e.waitUntil(checkReminders()); });
 self.addEventListener('notificationclick', e => {
   e.notification.close();

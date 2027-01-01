@@ -34,6 +34,24 @@ __export(monthly_email_exports, {
 });
 module.exports = __toCommonJS(monthly_email_exports);
 
+// site.mjs
+var SITE = "https://e7sply.netlify.app/";
+
+// functions/db.mjs
+var SUPABASE_URL = process.env.SUPABASE_URL || "https://xttlmmpukazdyslmfmea.supabase.co";
+var SITE2 = process.env.SITE_URL || SITE;
+async function rpc(name, args) {
+  const key = process.env.SUPABASE_SERVICE_ROLE_KEY;
+  const r = await fetch(SUPABASE_URL + "/rest/v1/rpc/" + name, {
+    method: "POST",
+    headers: { apikey: key, Authorization: "Bearer " + key, "Content-Type": "application/json" },
+    body: JSON.stringify(args || {})
+  });
+  const text = await r.text();
+  if (!r.ok) throw new Error(name + " " + r.status + ": " + text.slice(0, 200));
+  return text ? JSON.parse(text) : null;
+}
+
 // src/currency.js
 var INTL = { tl: "fil" };
 var intlLang = (lang) => INTL[lang] || lang || "en";
@@ -44811,20 +44829,7 @@ async function statementPdf(u, mon, { email = "", issued = /* @__PURE__ */ new D
 }
 
 // functions/report-email.mjs
-var SUPABASE_URL = process.env.SUPABASE_URL || "https://xttlmmpukazdyslmfmea.supabase.co";
-var SITE = process.env.SITE_URL || "https://e7sply.netlify.app/";
 var missingEnv = () => ["SUPABASE_SERVICE_ROLE_KEY", "BREVO_API_KEY", "REPORT_FROM"].filter((k) => !process.env[k]);
-async function rpc(name, args) {
-  const key = process.env.SUPABASE_SERVICE_ROLE_KEY;
-  const r = await fetch(SUPABASE_URL + "/rest/v1/rpc/" + name, {
-    method: "POST",
-    headers: { apikey: key, Authorization: "Bearer " + key, "Content-Type": "application/json" },
-    body: JSON.stringify(args || {})
-  });
-  const text = await r.text();
-  if (!r.ok) throw new Error(name + " " + r.status + ": " + text.slice(0, 200));
-  return text ? JSON.parse(text) : null;
-}
 var lastMonth = (d = /* @__PURE__ */ new Date()) => {
   const x = new Date(Date.UTC(d.getUTCFullYear(), d.getUTCMonth() - 1, 1));
   return x.toISOString().slice(0, 7);
@@ -44858,8 +44863,8 @@ async function buildMail(u, mon) {
   const pdf = await statementPdf(u, mon, { email: u.email });
   const iso = "direction:ltr;unicode-bidi:isolate";
   const stat = (k, v, c) => '<td style="padding:12px 6px;width:33%;text-align:center;vertical-align:top"><div style="font-size:12px;color:#6B7385;line-height:1.4">' + esc(k) + '</div><div style="font-size:17px;font-weight:700;color:' + c + ";margin-top:4px;" + iso + '">' + esc(v) + "</div></td>";
-  const html = '<!doctype html><html lang="' + lang + '" dir="' + dir + '"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>' + esc(subject) + `</title></head><body style="margin:0;padding:0;background:#F3F4F8;font-family:'Segoe UI',Tahoma,Arial,sans-serif;direction:` + dir + '"><div style="display:none;max-height:0;overflow:hidden;opacity:0">' + esc(L2.pre) + '</div><table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="background:#F3F4F8"><tr><td align="center" style="padding:24px 12px"><table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="max-width:560px;background:#ffffff;border:1px solid #E4E7EF;border-radius:20px;overflow:hidden"><tr><td style="background:#0E1B3D;background-image:linear-gradient(225deg,#1B2E66,#0E1B3D);padding:24px 26px;text-align:' + al + ';color:#ffffff"><img src="' + SITE + 'icon-192.png" width="34" height="34" alt="" style="border-radius:9px;vertical-align:middle"> <span style="font-size:17px;font-weight:700;vertical-align:middle;' + iso + '">Spend<span style="color:#F2B654">Wise</span></span><div style="font-size:21px;font-weight:700;margin-top:16px">' + esc(L2.title) + '</div><div style="font-size:14px;color:#AFC0E6;margin-top:4px">' + esc(m) + '</div></td></tr><tr><td style="padding:24px 26px 6px;text-align:' + al + ';color:#14213D;font-size:15px;line-height:1.7"><div style="font-weight:700">' + esc(L2.hello) + '</div><div style="margin-top:6px">' + esc(L2.intro.replace("{m}", m)) + '</div></td></tr><tr><td style="padding:12px 20px 4px"><table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="background:#F5F6FA;border-radius:14px"><tr>' + stat(L2.spent, money(spent), "#14213D") + stat(L2.income, money(inc), "#1E9E73") + stat(L2.vsLabel, vs, vsCol) + '</tr></table></td></tr><tr><td style="padding:14px 20px 4px"><table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="border:1px solid #E4E7EF;border-radius:14px"><tr><td style="padding:12px 14px;width:48px;vertical-align:middle"><div style="width:40px;height:48px;border-radius:7px;background:#D64550;color:#ffffff;font-size:11px;font-weight:700;text-align:center;line-height:48px;font-family:Arial,sans-serif">PDF</div></td><td style="padding:12px 4px;vertical-align:middle;text-align:' + al + '"><div style="font-size:14px;font-weight:700;color:#14213D;word-break:break-all;' + iso + '">' + esc(file) + '</div><div style="font-size:12px;color:#6B7385;margin-top:2px">' + esc(L2.attached) + " \xB7 " + Math.max(1, Math.round(pdf.length / 1024)) + ' KB</div></td></tr></table></td></tr><tr><td style="padding:12px 26px 0;text-align:' + al + ';color:#6B7385;font-size:13px;line-height:1.7">' + esc(L2.inside) + '</td></tr><tr><td align="center" style="padding:20px 26px 24px"><a href="' + SITE + '" style="display:inline-block;background:#E0982B;color:#1B1403;text-decoration:none;font-weight:700;padding:13px 30px;border-radius:12px;font-size:15px">' + esc(L2.open) + '</a></td></tr><tr><td style="border-top:1px solid #EEF0F5;padding:16px 26px;text-align:' + al + ';color:#8A91A3;font-size:12px;line-height:1.7">&#128274; ' + esc(L2.safe) + "<br>" + esc(L2.foot) + "</td></tr></table></td></tr></table></body></html>";
-  const text = [L2.hello, "", L2.intro.replace("{m}", m), "", L2.spent + ": " + money(spent), L2.income + ": " + money(inc), L2.vsLabel + ": " + vs, "", L2.inside, "", SITE, "", L2.safe, L2.foot].join("\n");
+  const html = '<!doctype html><html lang="' + lang + '" dir="' + dir + '"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>' + esc(subject) + `</title></head><body style="margin:0;padding:0;background:#F3F4F8;font-family:'Segoe UI',Tahoma,Arial,sans-serif;direction:` + dir + '"><div style="display:none;max-height:0;overflow:hidden;opacity:0">' + esc(L2.pre) + '</div><table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="background:#F3F4F8"><tr><td align="center" style="padding:24px 12px"><table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="max-width:560px;background:#ffffff;border:1px solid #E4E7EF;border-radius:20px;overflow:hidden"><tr><td style="background:#0E1B3D;background-image:linear-gradient(225deg,#1B2E66,#0E1B3D);padding:24px 26px;text-align:' + al + ';color:#ffffff"><img src="' + SITE2 + 'icon-192.png" width="34" height="34" alt="" style="border-radius:9px;vertical-align:middle"> <span style="font-size:17px;font-weight:700;vertical-align:middle;' + iso + '">Spend<span style="color:#F2B654">Wise</span></span><div style="font-size:21px;font-weight:700;margin-top:16px">' + esc(L2.title) + '</div><div style="font-size:14px;color:#AFC0E6;margin-top:4px">' + esc(m) + '</div></td></tr><tr><td style="padding:24px 26px 6px;text-align:' + al + ';color:#14213D;font-size:15px;line-height:1.7"><div style="font-weight:700">' + esc(L2.hello) + '</div><div style="margin-top:6px">' + esc(L2.intro.replace("{m}", m)) + '</div></td></tr><tr><td style="padding:12px 20px 4px"><table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="background:#F5F6FA;border-radius:14px"><tr>' + stat(L2.spent, money(spent), "#14213D") + stat(L2.income, money(inc), "#1E9E73") + stat(L2.vsLabel, vs, vsCol) + '</tr></table></td></tr><tr><td style="padding:14px 20px 4px"><table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="border:1px solid #E4E7EF;border-radius:14px"><tr><td style="padding:12px 14px;width:48px;vertical-align:middle"><div style="width:40px;height:48px;border-radius:7px;background:#D64550;color:#ffffff;font-size:11px;font-weight:700;text-align:center;line-height:48px;font-family:Arial,sans-serif">PDF</div></td><td style="padding:12px 4px;vertical-align:middle;text-align:' + al + '"><div style="font-size:14px;font-weight:700;color:#14213D;word-break:break-all;' + iso + '">' + esc(file) + '</div><div style="font-size:12px;color:#6B7385;margin-top:2px">' + esc(L2.attached) + " \xB7 " + Math.max(1, Math.round(pdf.length / 1024)) + ' KB</div></td></tr></table></td></tr><tr><td style="padding:12px 26px 0;text-align:' + al + ';color:#6B7385;font-size:13px;line-height:1.7">' + esc(L2.inside) + '</td></tr><tr><td align="center" style="padding:20px 26px 24px"><a href="' + SITE2 + '" style="display:inline-block;background:#E0982B;color:#1B1403;text-decoration:none;font-weight:700;padding:13px 30px;border-radius:12px;font-size:15px">' + esc(L2.open) + '</a></td></tr><tr><td style="border-top:1px solid #EEF0F5;padding:16px 26px;text-align:' + al + ';color:#8A91A3;font-size:12px;line-height:1.7">&#128274; ' + esc(L2.safe) + "<br>" + esc(L2.foot) + "</td></tr></table></td></tr></table></body></html>";
+  const text = [L2.hello, "", L2.intro.replace("{m}", m), "", L2.spent + ": " + money(spent), L2.income + ": " + money(inc), L2.vsLabel + ": " + vs, "", L2.inside, "", SITE2, "", L2.safe, L2.foot].join("\n");
   return { subject, html, text, attachment: { name: file, content: pdf.toString("base64") }, pdf };
 }
 async function sendEmail(to, mail) {

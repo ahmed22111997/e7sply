@@ -14,6 +14,6 @@ http.createServer(async(q,s)=>{
     if(d.fn==='login'){if(fails>=5)return s.end('{"error":"locked","retryIn":840}');if(d.pw!=='test'){fails++;return s.end('{"error":"unauthorized"}')}fails=0;return s.end(JSON.stringify({ok:{token:TOKEN,exp:Date.now()+30*864e5}}))}
     if(d.token!==TOKEN)return s.end('{"error":"unauthorized"}');
     return s.end(JSON.stringify({ok:d.fn==='sync'?{records:(d.args[0]||[]).map(r=>({...r})),settings:null}:true}))}
-  let p=normalize(decodeURIComponent(q.url.split('?')[0])).replace(/^([\\/])+/,'')||'index.html';
+  let p=normalize(decodeURIComponent(q.url.split('?')[0])).replace(/^([\\/])+/,'')||'index.html';if(/\/$/.test(p))p+='index.html';
   try{const f=await readFile(join(import.meta.dirname,'..','files',p));s.setHeader('content-type',T[extname(p)]||'application/octet-stream');s.end(f)}catch{s.statusCode=404;s.end('nf')}
 }).listen(5179,()=>console.log('http://localhost:5179'));

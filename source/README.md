@@ -37,6 +37,20 @@
 
 الإيميل الشهري بيتبعت لوحده الساعة 9 الصبح بتوقيت الإمارات من يوم 1 لـ 7 في الشهر (`monthly-email` في `netlify.toml`)، 200 إيميل في المرة بحد أقصى. لو المتغيرات التلاتة مش موجودة مش بيعمل حاجة. تقدر تجربه من لوحة المالك ← "ابعتلي نسخة تجربة".
 
+| `VAPID_PRIVATE_KEY` | لتنبيهات Push | المفتاح السري للتنبيهات (النص العام في `src/push-key.js`). محتاج معاه `SUPABASE_SERVICE_ROLE_KEY` |
+
+## تنبيهات Push
+`push-reminders` بيشتغل كل ساعة، وبيبعت للناس اللي الساعة عندهم بين 9 و11 الصبح، مرة واحدة في اليوم، نفس تذكيرات التطبيق (`src/reminders.js`). من غير المتغيرات مش بيعمل حاجة.
+
+## قاعدة البيانات
+`supabase/test-rules.sh` بيجرّب الصلاحيات كلها على Postgres محلي (مين يشوف إيه). شغّله بعد أي تعديل في `schema.sql`. صور الفواتير في Storage (bucket اسمه `receipts`) ومش داخلة في الباك أب الأسبوعي.
+
+## تغيير الدومين
+غيّر العنوان في `site.mjs` وشغّل `npm run build`. وبعدها ضيف الدومين الجديد في Supabase ← Authentication ← URL Configuration، وفي Cloudflare Turnstile ← Hostnames.
+
+## صفحات جوجل
+`pages.mjs` بيكتب `/ar/` و`/en/` وصفحات المميزات و`sitemap.xml`. بعد النشر ضيف الموقع في Google Search Console وابعت `sitemap.xml`.
+
 ## لوحة المالك
 - شغّل `supabase/schema.sql` كله في Supabase ← SQL Editor بعد أي تحديث (آمن تشغّله أكتر من مرة).
 - خلي حسابك أدمن مرة واحدة:

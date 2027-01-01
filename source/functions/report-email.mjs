@@ -3,23 +3,14 @@
 //   SUPABASE_SERVICE_ROLE_KEY  Supabase → Project Settings → API keys → service_role / secret key
 //   BREVO_API_KEY              Brevo → SMTP & API → API keys (not the SMTP key)
 //   REPORT_FROM                the sender address verified in Brevo, e.g. hello@yourdomain.com
+import { rpc, SUPABASE_URL, SITE } from './db.mjs';
 import { moneyFmt, locale } from '../src/currency.js';
 import { statementPdf } from './statement-pdf.mjs';
 
-export const SUPABASE_URL = process.env.SUPABASE_URL || 'https://xttlmmpukazdyslmfmea.supabase.co';
-export const SITE = process.env.SITE_URL || 'https://e7sply.netlify.app/';
 
 export const missingEnv = () => ['SUPABASE_SERVICE_ROLE_KEY', 'BREVO_API_KEY', 'REPORT_FROM'].filter(k => !process.env[k]);
 
-export async function rpc(name, args) {
-  const key = process.env.SUPABASE_SERVICE_ROLE_KEY;
-  const r = await fetch(SUPABASE_URL + '/rest/v1/rpc/' + name, {
-    method: 'POST', headers: { apikey: key, Authorization: 'Bearer ' + key, 'Content-Type': 'application/json' }, body: JSON.stringify(args || {}),
-  });
-  const text = await r.text();
-  if (!r.ok) throw new Error(name + ' ' + r.status + ': ' + text.slice(0, 200));
-  return text ? JSON.parse(text) : null;
-}
+export { rpc, SUPABASE_URL, SITE };
 
 // The month before `d`, as YYYY-MM.
 export const lastMonth = (d = new Date()) => { const x = new Date(Date.UTC(d.getUTCFullYear(), d.getUTCMonth() - 1, 1)); return x.toISOString().slice(0, 7); };

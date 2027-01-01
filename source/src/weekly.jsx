@@ -7,6 +7,8 @@ import { toJpeg } from 'html-to-image';
 import { reportRange, reportData, jpegToPdf } from './report.js';
 import { RS } from './report-strings.js';
 import { locale } from './currency.js';
+import { SITE } from '../site.mjs';
+const HOST = SITE.replace(/^https?:\/\/|\/$/g, '');
 
 const ICON = { 'Groceries': 'shopping-cart', 'Fish & Seafood': 'fish', 'Vegetables & Fruits': 'red-apple', 'Restaurants & Takeaway': 'hamburger', 'Transportation': 'automobile', 'Housing': 'house', 'Utilities': 'light-bulb', 'Shopping': 'shopping-bags', 'Healthcare': 'pill', 'Entertainment': 'clapper-board', 'Tabby Installments': 'credit-card', 'Family Transfers': 'money-with-wings', 'Other': 'package' };
 const I = ({ n, s = 28, style }) => <img src={'icons/3d/' + n + '.webp'} width={s} height={s} alt="" style={style} />;
@@ -109,7 +111,7 @@ function Sheet({ d, r, L, lang, money, cn, catCol, email, dir }) {
           : <div className="em0">{L.noSoon}</div>}</div>
     </div>
     <div className="nts"><h2><I n="sparkles" s={22} />{L.notes}</h2><ul>{notes.slice(0, 5).map((n, i) => <li key={i}>{n}</li>)}</ul></div>
-    <div className="f"><span>{L.made} <b>SpendWise</b> · e7sply.netlify.app</span><span>{new Date().toLocaleString(loc, { dateStyle: 'medium', timeStyle: 'short' })}</span></div>
+    <div className="f"><span>{L.made} <b>SpendWise</b> · {HOST}</span><span>{new Date().toLocaleString(loc, { dateStyle: 'medium', timeStyle: 'short' })}</span></div>
   </div>;
 }
 

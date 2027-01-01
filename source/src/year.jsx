@@ -6,6 +6,8 @@ import { toCanvas } from 'html-to-image';
 import { yearData } from './year.js';
 import { YS } from './year-strings.js';
 import { locale } from './currency.js';
+import { SITE } from '../site.mjs';
+const HOST = SITE.replace(/^https?:\/\/|\/$/g, '');
 
 const ICON = { 'Groceries': 'shopping-cart', 'Fish & Seafood': 'fish', 'Vegetables & Fruits': 'red-apple', 'Restaurants & Takeaway': 'hamburger', 'Transportation': 'automobile', 'Housing': 'house', 'Utilities': 'light-bulb', 'Shopping': 'shopping-bags', 'Healthcare': 'pill', 'Entertainment': 'clapper-board', 'Tabby Installments': 'credit-card', 'Family Transfers': 'money-with-wings', 'Other': 'package' };
 const BG = { total: ['#2C4A9A', '#0E1B3D'], cat: ['#1E8F6B', '#08382B'], place: ['#B4541F', '#431A08'], peak: ['#7A4BC2', '#2A1450'], big: ['#B43A5E', '#420F22'], rest: ['#1C7F9C', '#06303D'], saved: ['#2E8B57', '#0B3320'], sum: ['#1B2E66', '#0B1430'] };
@@ -85,7 +87,7 @@ function Card({ k, d, L, lang, money, cn, amounts }) {
   return <div className="yc" dir={lang === 'ar' ? 'rtl' : 'ltr'} style={{ background: `radial-gradient(circle at 80% 8%,${a} 0%,${b} 78%)` }}>
     <div className="b"><img src="icon-192.png" width="30" height="30" alt="" /><span dir="ltr">Spend<em>Wise</em></span><u>{d.year}</u></div>
     <div className="m">{body}</div>
-    <div className="f"><span>{L.cta}</span><b>e7sply.netlify.app</b></div>
+    <div className="f"><span>{L.cta}</span><b>{HOST}</b></div>
   </div>;
 }
 

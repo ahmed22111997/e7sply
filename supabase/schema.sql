@@ -367,3 +367,268 @@ language sql security definer set search_path = public as $$
 $$;
 revoke all on function public.report_mark(uuid[], text) from public, anon, authenticated;
 grant execute on function public.report_mark(uuid[], text) to service_role;
+
+-- ====================================================================================
+-- Added January 2027: receipt photos, push reminders, shared budgets, visit counts
+-- ====================================================================================
+
+-- ---------- receipt photos in the account (only for people who turn it on in Settings) ----------
+-- A private bucket. Each person can only reach the folder named after their own account id.
+insert into storage.buckets (id, name, public, file_size_limit, allowed_mime_types)
+  values ('receipts', 'receipts', false, 600000, array['image/jpeg'])
+  on conflict (id) do update set public = false, file_size_limit = 600000, allowed_mime_types = array['image/jpeg'];
+create or replace function public.receipt_room() returns boolean
+language sql stable security definer set search_path = '' as $$
+  select count(*) < 500 from storage.objects where bucket_id = 'receipts' and name like (select auth.uid())::text || '/%';
+$$;
+revoke all on function public.receipt_room() from public, anon;
+grant execute on function public.receipt_room() to authenticated;
+drop policy if exists "own receipts: read" on storage.objects;
+drop policy if exists "own receipts: add" on storage.objects;
+drop policy if exists "own receipts: change" on storage.objects;
+drop policy if exists "own receipts: remove" on storage.objects;
+create policy "own receipts: read" on storage.objects for select to authenticated using (bucket_id = 'receipts' and split_part(name, '/', 1) = (select auth.uid())::text);
+create policy "own receipts: add" on storage.objects for insert to authenticated with check (bucket_id = 'receipts' and split_part(name, '/', 1) = (select auth.uid())::text and public.receipt_room());
+create policy "own receipts: change" on storage.objects for update to authenticated using (bucket_id = 'receipts' and split_part(name, '/', 1) = (select auth.uid())::text) with check (bucket_id = 'receipts' and split_part(name, '/', 1) = (select auth.uid())::text);
+create policy "own receipts: remove" on storage.objects for delete to authenticated using (bucket_id = 'receipts' and split_part(name, '/', 1) = (select auth.uid())::text);
+
+-- ---------- push reminders ----------
+-- One row per phone/browser that allowed reminders. Nobody reads this table from the app; it goes through the functions below.
+create table if not exists public.push_subs (
+  endpoint text primary key check (length(endpoint) < 1000),
+  user_id uuid not null references auth.users (id) on delete cascade,
+  p256dh text not null check (length(p256dh) < 200),
+  auth text not null check (length(auth) < 100),
+  tz text not null default 'Asia/Dubai',
+  last_day date,
+  created_at timestamptz not null default now()
+);
+create index if not exists push_subs_user on public.push_subs (user_id);
+alter table public.push_subs enable row level security;
+-- which reminders a person already got (so each comes once, whichever device showed it)
+create table if not exists public.push_log (
+  user_id uuid not null references auth.users (id) on delete cascade,
+  rid text not null check (length(rid) < 200),
+  at timestamptz not null default now(),
+  primary key (user_id, rid)
+);
+alter table public.push_log enable row level security;
+revoke all on public.push_subs, public.push_log from anon, authenticated;
+
+-- only the real push services: our server sends requests to this address
+create or replace function public.push_save(ep text, k text, a text, zone text) returns void
+language plpgsql security definer set search_path = '' as $$
+begin
+  if auth.uid() is null then raise exception 'not signed in'; end if;
+  if ep !~ '^https://(fcm\.googleapis\.com|updates\.push\.services\.mozilla\.com|([a-z0-9-]+\.)+push\.apple\.com|web\.push\.apple\.com|([a-z0-9-]+\.)+notify\.windows\.com)/' then
+    raise exception 'unknown push service';
+  end if;
+  if not exists (select 1 from pg_catalog.pg_timezone_names where name = zone) then zone := 'Asia/Dubai'; end if;
+  insert into public.push_subs (endpoint, user_id, p256dh, auth, tz) values (ep, auth.uid(), k, a, zone)
+    on conflict (endpoint) do update set user_id = excluded.user_id, p256dh = excluded.p256dh, auth = excluded.auth, tz = excluded.tz;
+  delete from public.push_subs where user_id = auth.uid() and endpoint not in
+    (select endpoint from public.push_subs where user_id = auth.uid() order by (endpoint = ep) desc, created_at desc limit 8);
+end $$;
+create or replace function public.push_drop(ep text) returns void
+language sql security definer set search_path = '' as $$ delete from public.push_subs where endpoint = ep and user_id = auth.uid(); $$;
+create or replace function public.push_seen(ids text[]) returns void
+language sql security definer set search_path = '' as $$
+  insert into public.push_log (user_id, rid) select auth.uid(), x from unnest(ids[1:50]) x where auth.uid() is not null and length(x) < 200 on conflict do nothing;
+$$;
+revoke all on function public.push_save(text, text, text, text), public.push_drop(text), public.push_seen(text[]) from public, anon;
+grant execute on function public.push_save(text, text, text, text), public.push_drop(text), public.push_seen(text[]) to authenticated;
+
+-- for the server (push-reminders): people whose clock shows 9 to 11 in the morning and who were not handled today
+create or replace function public.push_batch(lim int default 200) returns json
+language sql security definer set search_path = '' as $$
+  select coalesce(json_agg(x), '[]') from (
+    select s.user_id as id, st.data as st, max(((now() at time zone s.tz)::date)::text) as day,
+      json_agg(json_build_object('endpoint', s.endpoint, 'p256dh', s.p256dh, 'auth', s.auth)) as subs,
+      (select coalesce(json_agg(l.rid), '[]') from public.push_log l where l.user_id = s.user_id) as seen
+    from public.push_subs s join public.settings st on st.user_id = s.user_id
+    where st.data->>'notify' = 'true' and extract(hour from now() at time zone s.tz) between 9 and 11
+      and (s.last_day is null or s.last_day < (now() at time zone s.tz)::date)
+    group by s.user_id, st.data limit least(lim, 500)) x;
+$$;
+create or replace function public.push_done(uid uuid, ids text[], gone text[]) returns void
+language plpgsql security definer set search_path = '' as $$
+begin
+  insert into public.push_log (user_id, rid) select uid, x from unnest(ids) x on conflict do nothing;
+  delete from public.push_subs where endpoint = any (gone);
+  update public.push_subs set last_day = (now() at time zone tz)::date where user_id = uid;
+  delete from public.push_log where user_id = uid and at < now() - interval '120 days';
+end $$;
+revoke all on function public.push_batch(int), public.push_done(uuid, text[], text[]) from public, anon, authenticated;
+grant execute on function public.push_batch(int), public.push_done(uuid, text[], text[]) to service_role;
+
+-- ---------- shared budgets (couples, flatmates) ----------
+create table if not exists public.groups (
+  id uuid primary key default gen_random_uuid(),
+  name text not null check (length(name) between 1 and 40),
+  budget numeric not null default 0 check (budget >= 0 and budget < 1e9),
+  cur text not null default 'AED' check (length(cur) = 3),
+  code text not null unique,
+  owner uuid references auth.users (id) on delete set null,
+  created_at timestamptz not null default now()
+);
+create table if not exists public.group_members (
+  group_id uuid not null references public.groups (id) on delete cascade,
+  user_id uuid not null references auth.users (id) on delete cascade,
+  name text not null check (length(name) between 1 and 30),
+  joined_at timestamptz not null default now(),
+  left_at timestamptz,                                   -- kept after leaving, so old expenses still add up
+  primary key (group_id, user_id)
+);
+create table if not exists public.group_expenses (
+  id uuid primary key default gen_random_uuid(),
+  group_id uuid not null references public.groups (id) on delete cascade,
+  kind text not null default 'expense' check (kind in ('expense', 'settle')),
+  name text not null default '' check (length(name) <= 80),
+  amount numeric not null check (amount > 0 and amount < 1e9),
+  cat text not null default 'Other' check (length(cat) <= 60),
+  date date not null,
+  paid_by uuid not null,                                 -- no link to auth.users: stays when an account is deleted
+  among uuid[] not null default '{}',                    -- who shares it (set by the database: everyone in the group that day; for 'settle': who got the money)
+  created_by uuid not null default auth.uid(),
+  created_at timestamptz not null default now()
+);
+create index if not exists group_expenses_group on public.group_expenses (group_id, date);
+create index if not exists group_members_user on public.group_members (user_id);
+alter table public.groups enable row level security;
+alter table public.group_members enable row level security;
+alter table public.group_expenses enable row level security;
+
+create or replace function public.in_group(gid uuid, uid uuid default auth.uid()) returns boolean
+language sql stable security definer set search_path = '' as $$
+  select exists (select 1 from public.group_members where group_id = gid and user_id = uid and left_at is null);
+$$;
+revoke all on function public.in_group(uuid, uuid) from public, anon;
+grant execute on function public.in_group(uuid, uuid) to authenticated;
+
+drop policy if exists "members: read group" on public.groups;
+drop policy if exists "members: read members" on public.group_members;
+drop policy if exists "members: read expenses" on public.group_expenses;
+drop policy if exists "members: add expenses" on public.group_expenses;
+drop policy if exists "members: remove own expenses" on public.group_expenses;
+create policy "members: read group" on public.groups for select to authenticated using (public.in_group(id));
+create policy "members: read members" on public.group_members for select to authenticated using (public.in_group(group_id));
+create policy "members: read expenses" on public.group_expenses for select to authenticated using (public.in_group(group_id));
+create policy "members: add expenses" on public.group_expenses for insert to authenticated with check (public.in_group(group_id) and created_by = (select auth.uid()) and public.in_group(group_id, paid_by));
+create policy "members: remove own expenses" on public.group_expenses for delete to authenticated using (public.in_group(group_id) and created_by = (select auth.uid()));
+-- groups and members are only changed through the functions below
+grant select on public.groups, public.group_members to authenticated;
+grant select, insert, delete on public.group_expenses to authenticated;
+
+create or replace function public.group_expense_check() returns trigger
+language plpgsql security definer set search_path = '' as $$
+begin
+  if (select count(*) from public.group_expenses where group_id = new.group_id) >= 5000 then raise exception 'group is full'; end if;
+  if new.kind = 'settle' then
+    if coalesce(array_length(new.among, 1), 0) <> 1 or new.among[1] = new.paid_by or not public.in_group(new.group_id, new.among[1]) then raise exception 'bad settlement'; end if;
+  else
+    new.among := array(select user_id from public.group_members where group_id = new.group_id and left_at is null);
+  end if;
+  return new;
+end $$;
+revoke all on function public.group_expense_check() from public, anon, authenticated;
+drop trigger if exists group_expense_check on public.group_expenses;
+create trigger group_expense_check before insert on public.group_expenses for each row execute function public.group_expense_check();
+
+create or replace function public.group_new_code() returns text
+language sql volatile set search_path = '' as $$ select upper(substr(replace(gen_random_uuid()::text, '-', ''), 1, 10)); $$;
+revoke all on function public.group_new_code() from public, anon, authenticated;
+
+create or replace function public.group_create(title text, me text, lim numeric default 0, c text default 'AED') returns uuid
+language plpgsql security definer set search_path = '' as $$
+declare gid uuid;
+begin
+  if auth.uid() is null then raise exception 'not signed in'; end if;
+  if (select count(*) from public.group_members where user_id = auth.uid() and left_at is null) >= 5 then raise exception 'too many groups'; end if;
+  insert into public.groups (name, budget, cur, code, owner) values (btrim(title), coalesce(lim, 0), c, public.group_new_code(), auth.uid()) returning id into gid;
+  insert into public.group_members (group_id, user_id, name) values (gid, auth.uid(), btrim(me));
+  return gid;
+end $$;
+create or replace function public.group_join(invite text, me text) returns uuid
+language plpgsql security definer set search_path = '' as $$
+declare gid uuid;
+begin
+  if auth.uid() is null then raise exception 'not signed in'; end if;
+  select id into gid from public.groups where code = upper(btrim(invite)) for update;
+  if gid is null then raise exception 'wrong code'; end if;
+  if public.in_group(gid) then return gid; end if;
+  if (select count(*) from public.group_members where group_id = gid and left_at is null) >= 10 then raise exception 'group is full'; end if;
+  if (select count(*) from public.group_members where user_id = auth.uid() and left_at is null) >= 5 then raise exception 'too many groups'; end if;
+  insert into public.group_members (group_id, user_id, name) values (gid, auth.uid(), btrim(me))
+    on conflict (group_id, user_id) do update set left_at = null, name = excluded.name;
+  return gid;
+end $$;
+create or replace function public.group_edit(gid uuid, title text, lim numeric) returns void
+language plpgsql security definer set search_path = '' as $$
+begin
+  if not public.in_group(gid) then raise exception 'not a member'; end if;
+  update public.groups set name = btrim(title), budget = coalesce(lim, 0) where id = gid;
+end $$;
+-- leave, or (the owner) remove someone. The invite code changes, so a removed person can't walk back in.
+create or replace function public.group_leave(gid uuid, who uuid default null) returns void
+language plpgsql security definer set search_path = '' as $$
+declare target uuid := coalesce(who, auth.uid());
+begin
+  if not public.in_group(gid) then raise exception 'not a member'; end if;
+  if target <> auth.uid() and not exists (select 1 from public.groups where id = gid and owner = auth.uid()) then raise exception 'only the owner can remove people'; end if;
+  update public.group_members set left_at = now() where group_id = gid and user_id = target and left_at is null;
+  if not exists (select 1 from public.group_members where group_id = gid and left_at is null) then
+    delete from public.groups where id = gid;
+  else
+    update public.groups set code = public.group_new_code(),
+      owner = case when owner is null or owner = target then (select user_id from public.group_members where group_id = gid and left_at is null order by joined_at limit 1) else owner end
+      where id = gid;
+  end if;
+end $$;
+revoke all on function public.group_create(text, text, numeric, text), public.group_join(text, text), public.group_edit(uuid, text, numeric), public.group_leave(uuid, uuid) from public, anon;
+grant execute on function public.group_create(text, text, numeric, text), public.group_join(text, text), public.group_edit(uuid, text, numeric), public.group_leave(uuid, uuid) to authenticated;
+
+-- when an account is deleted: a group nobody is left in goes too, otherwise someone else becomes the owner
+create or replace function public.group_member_gone() returns trigger
+language plpgsql security definer set search_path = '' as $$
+begin
+  if not exists (select 1 from public.group_members where group_id = old.group_id and left_at is null) then
+    delete from public.groups where id = old.group_id;
+  else
+    update public.groups g set owner = (select user_id from public.group_members where group_id = old.group_id and left_at is null order by joined_at limit 1)
+      where id = old.group_id and (owner is null or owner = old.user_id);
+  end if;
+  return null;
+end $$;
+revoke all on function public.group_member_gone() from public, anon, authenticated;
+drop trigger if exists group_member_gone on public.group_members;
+create trigger group_member_gone after delete on public.group_members for each row execute function public.group_member_gone();
+
+-- ---------- visit counts: numbers per day only. No cookies, no addresses, nothing about who ----------
+create table if not exists public.visit_counts (
+  day date not null default current_date,
+  kind text not null,
+  n int not null default 0,
+  primary key (day, kind)
+);
+alter table public.visit_counts enable row level security;
+revoke all on public.visit_counts from anon, authenticated;
+create or replace function public.hit(k text) returns void
+language sql security definer set search_path = '' as $$
+  insert into public.visit_counts as v (kind, n) select k, 1 where k in ('welcome', 'guide', 'local', 'signup', 'install')
+    on conflict (day, kind) do update set n = least(v.n + 1, 1000000);
+$$;
+revoke all on function public.hit(text) from public;
+grant execute on function public.hit(text) to anon, authenticated;
+create or replace function public.admin_visits(days int default 30) returns json
+language plpgsql security definer set search_path = public as $$
+begin
+  if not public.is_admin() then return null; end if;
+  return json_build_object(
+    'kinds', (select coalesce(json_object_agg(kind, s), '{}') from (select kind, sum(n) s from public.visit_counts where day > current_date - days group by 1) x),
+    'accounts', (select count(*) from auth.users where created_at > current_date - days),
+    'push', (select count(distinct user_id) from public.push_subs),
+    'groups', (select count(*) from public.groups),
+    'receipts', (select count(*) from public.settings where data->>'cloudRcp' = 'true'));
+end $$;
+revoke all on function public.admin_visits(int) from public, anon;
+grant execute on function public.admin_visits(int) to authenticated;

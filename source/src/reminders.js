@@ -1,7 +1,7 @@
 // Which reminders are due today: Tabby installments (the day before, on the day, overdue)
 // and budgets at 90% / 100%. Used by the app when it opens and by the service worker's
 // background check. Each reminder has a stable id so it is shown only once.
-import { cyc, recDate, today, addDays2, inP, curPeriod, sum, pending } from './core.js';
+import { cyc, recDate, today, addDays2, inP, periodOf, sum, pending } from './core.js';
 import { cardDue } from './tcard.js';
 import { reportRange } from './report.js';
 import { effBudget } from './money-tools.js';
@@ -53,9 +53,9 @@ const S = {
   },
 };
 
-export function dueReminders(st, records, catName = c => c, money = n => n.toFixed(2) + ' AED') {
+export function dueReminders(st, records, catName = c => c, money = n => n.toFixed(2) + ' AED', d = today()) {
   if (!st) return [];
-  const L = S[st.lang] || S.en, d = today(), tmr = addDays2(d, 1), out = [];
+  const L = S[st.lang] || S.en, tmr = addDays2(d, 1), out = [];
   const pend = pending(st.plans || []);
   for (const x of pend) {
     if (x.date === tmr || x.date === d) out.push({
@@ -67,7 +67,7 @@ export function dueReminders(st, records, catName = c => c, money = n => n.toFix
   const late = pend.filter(x => x.date < d);
   if (late.length) out.push({ id: 'late:' + d, title: L.late(late.length), body: late.map(x => x.plan.name + ' — ' + money(x.amount)).slice(0, 3).join('\n') });
 
-  const sd = cyc(st), per = curPeriod(sd);
+  const sd = cyc(st), per = periodOf(d, sd);
   const cur = (records || []).filter(x => !x.deleted && x.type === 'expense' && inP(x.date, per, sd));
   const check = (key, name, spent, limit) => {
     if (!(limit > 0)) return;
